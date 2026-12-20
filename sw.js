@@ -1,5 +1,5 @@
 /* Language App service worker — bump CACHE_VERSION with every deployed change. */
-const CACHE_VERSION = 'language-app-v2';
+const CACHE_VERSION = 'language-app-v3';
 const CORE_ASSETS = ['./', './index.html', './manifest.json', './apple-touch-icon.png', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', event => {
