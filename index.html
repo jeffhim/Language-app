@@ -647,6 +647,22 @@ a{color:var(--accent);text-decoration:none}
   .quiz-type-grid{grid-template-columns:repeat(3,1fr)}
   .view{padding:20px 24px}
 }
+
+/* v2 additions */
+.speaker-btn{border:none;background:var(--bg-1,#eef6f6);color:var(--accent);width:34px;height:34px;border-radius:50%;cursor:pointer;font-size:15px;flex:0 0 auto}
+.speaker-btn:active{transform:scale(.94)}
+.word-row{display:flex;align-items:center;gap:8px}
+.stats-panel,.forecast-panel,.weak-panel{background:var(--bg-0);border:2px solid var(--border-light);border-radius:var(--radius-sm);padding:14px;margin:14px 0}
+.forecast-row{display:flex;align-items:center;gap:8px;font-size:12px;margin:5px 0}
+.forecast-row .fl{width:52px;color:var(--text-2);font-weight:700}
+.forecast-bar{height:10px;background:var(--accent);border-radius:99px;min-width:2px}
+.weak-item{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--border-light);cursor:pointer}
+.weak-item:last-child{border-bottom:none}
+.version-marker{text-align:center;color:var(--text-2);font-size:12px;padding:18px 0 6px}
+.grammar-front{font-size:21px;line-height:1.6;white-space:pre-wrap;word-break:break-word}
+.grammar-back{text-align:left;white-space:pre-wrap;line-height:1.6;word-break:break-word}
+.listen-big{font-size:52px;text-align:center;padding:10px}
+@media(max-width:480px){.stats-grid{grid-template-columns:repeat(3,1fr)}}
 </style>
 </head>
 <body>
@@ -677,16 +693,12 @@ a{color:var(--accent);text-decoration:none}
 <div id="toast-container"></div>
 
 <script>
-/* Unregister any lingering service workers and clear their caches */
-if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.getRegistrations().then(function(regs) {
-    regs.forEach(function(r) { r.unregister(); });
+/* v2: versioned offline cache (network-first navigation in sw.js) */
+const APP_VERSION = 'v2';
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+  window.addEventListener('load', function() {
+    navigator.serviceWorker.register('./sw.js').catch(function(){ /* offline is optional */ });
   });
-  if ('caches' in window) {
-    caches.keys().then(function(names) {
-      names.forEach(function(n) { caches.delete(n); });
-    });
-  }
 }
 
 /* ============================================================
@@ -705,7 +717,7 @@ const LANGS = {
   ],defaultLevels:['HSK 1','HSK 2','HSK 3','HSK 4','HSK 5','HSK 6']},
   ko:{emoji:'🇰🇷',name:'한국어',label:'Korean',fields:[],defaultLevels:['TOPIK I','TOPIK II']},
   fr:{emoji:'🇫🇷',name:'Français',label:'French',fields:[],defaultLevels:['A1','A2','B1','B2','C1','C2']},
-  es:{emoji:'🇪🇸',name:'Español',label:'Spanish',fields:[],defaultLevels:['A1','A2','B1','B2','C1','C2']},
+  es:{emoji:'🇪🇸',name:'Español',label:'Spanish',fields:[{key:'article',label:'Article (el/la)',type:'toggles',options:['el','la','los','las']},{key:'plural',label:'Plural',placeholder:'Plural form',type:'text'},{key:'verbForm',label:'Verb form / note',placeholder:'e.g. yo hablo, tú hablas…',type:'text'}],defaultLevels:['A1','A2','B1','B2','C1','C2']},
   it:{emoji:'🇮🇹',name:'Italiano',label:'Italian',fields:[],defaultLevels:['A1','A2','B1','B2','C1','C2']},
   pt:{emoji:'🇵🇹',name:'Português',label:'Portuguese',fields:[],defaultLevels:['A1','A2','B1','B2','C1','C2']},
   ru:{emoji:'🇷🇺',name:'Русский',label:'Russian',fields:[],defaultLevels:['A1','A2','B1','B2','C1','C2']},
@@ -731,6 +743,9 @@ const QUIZ_TYPES = [
   {id:'flashcard',name:'Flashcard',desc:'Flip & rate yourself',icon:'fa-clone'},
   {id:'de-article',name:'der/die/das',desc:'German article quiz',icon:'fa-venus-mars',langOnly:'de'},
   {id:'ja-reading',name:'Reading',desc:'Type the reading',icon:'fa-spell-check',langOnly:'ja'},
+  {id:'listening',name:'Listening 聽力',desc:'Hear the word, pick the meaning',icon:'fa-headphones'},
+  {id:'grammar',name:'Grammar 文法',desc:'Recall the pattern, then flip',icon:'fa-book-open'},
+  {id:'es-article',name:'el/la',desc:'Spanish article quiz',icon:'fa-venus-mars',langOnly:'es'},
 ];
 
 /* ============================================================
@@ -771,12 +786,13 @@ const state = {
   grammar: [],
   config: {
     sheetsUrl: 'https://script.google.com/macros/s/AKfycbxQNbE_mCbJNWYL8nOMjxLes-6DSJcwJKCjOGatN2eyWEsl6eV0jvfmBgV8TUID5Pgjyw/exec',
-    languages: ['ja','de'],
+    languages: ['ja','es'],
     categories: [], langCategories: {},
     aiEndpoint: '',
     aiKey: '',
     aiModel: ''
   },
+  stats: { days:{} },
   quiz: { active:false, type:null, lang:null, items:[], idx:0, results:[], flipped:false },
   filter: { lang:'', search:'', category:'all', openFolder:null, level:null },
 };
@@ -786,8 +802,19 @@ const HARDCODED_SHEETS_URL = 'https://script.google.com/macros/s/AKfycbxQNbE_mCb
 function loadState() {
   state.config = storage.getJSON('lv_config', state.config);
   state.config.sheetsUrl = HARDCODED_SHEETS_URL;
-  state.vocabulary = storage.getJSON('lv_vocab', []);
-  state.grammar = storage.getJSON('lv_grammar', []);
+  delete state.config.syncToken; /* token lives only in its own local key, never in config/export */
+  state.vocabulary = (storage.getJSON('lv_vocab', []) || []).map(normalizeVocab);
+  state.grammar = (storage.getJSON('lv_grammar', []) || []).map(normalizeGrammar);
+  state.stats = storage.getJSON('lv_stats', { days:{} }) || { days:{} };
+  if (!state.stats.days || typeof state.stats.days !== 'object') state.stats.days = {};
+  /* Migrate the old ja+de default to ja+es only when it cannot hide data:
+     no German items and no Spanish items yet. */
+  const langs = state.config.languages || [];
+  const hasDe = state.vocabulary.some(v=>v.lang==='de') || state.grammar.some(g=>g.lang==='de');
+  const hasEs = state.vocabulary.some(v=>v.lang==='es') || state.grammar.some(g=>g.lang==='es');
+  if (langs.length===2 && langs[0]==='ja' && langs[1]==='de' && !hasDe && !hasEs) {
+    state.config.languages = ['ja','es']; saveConfig();
+  }
   if (state.config.customLangs) {
     Object.keys(state.config.customLangs).forEach(code => {
       if (!LANGS[code]) LANGS[code] = state.config.customLangs[code];
@@ -797,7 +824,9 @@ function loadState() {
 }
 function saveVocab() { storage.setJSON('lv_vocab', state.vocabulary); }
 function saveGrammar() { storage.setJSON('lv_grammar', state.grammar); }
-function saveConfig() { storage.setJSON('lv_config', state.config); }
+function saveConfig() { const c = Object.assign({}, state.config); delete c.syncToken; storage.setJSON('lv_config', c); }
+function saveStats() { storage.setJSON('lv_stats', state.stats); }
+function getSyncToken() { return storage.get('lv_sync_token') || ''; }
 
 /* ============================================================
    GOOGLE SHEETS API
@@ -805,6 +834,7 @@ function saveConfig() { storage.setJSON('lv_config', state.config); }
 const api = {
   async req(params) {
     if (!state.config.sheetsUrl) throw new Error('Google Sheets not configured');
+    const token = getSyncToken(); if (token) params = Object.assign({}, params, { token });
     const url = state.config.sheetsUrl + '?' + new URLSearchParams(params);
     const r = await fetch(url, {redirect:'follow'});
     const text = await r.text();
@@ -812,6 +842,7 @@ const api = {
   },
   async post(payload) {
     if (!state.config.sheetsUrl) throw new Error('Google Sheets not configured');
+    const token = getSyncToken(); if (token) payload = Object.assign({}, payload, { token });
     const r = await fetch(state.config.sheetsUrl, {
       method:'POST', redirect:'follow',
       headers:{'Content-Type':'text/plain;charset=utf-8'},
@@ -950,11 +981,11 @@ function cleanCategory(cat, lang) { const c = safeStr(cat); return isLangCodeCat
 function normalizeVocab(v) {
   const lang = safeStr(v.lang);
   return { id: safeStr(v.id), lang, word: safeStr(v.word), reading: safeStr(v.reading), tone: safeStr(v.tone),
-    article: safeStr(v.article), plural: safeStr(v.plural), meaning: safeStr(v.meaning),
+    article: safeStr(v.article), plural: safeStr(v.plural), verbForm: safeStr(v.verbForm), meaning: safeStr(v.meaning),
     example: safeStr(v.example), tags: safeStr(v.tags), category: cleanCategory(v.category, lang),
     level: safeStr(v.level), difficulty: Number(v.difficulty) || 0,
     nextReview: safeStr(v.nextReview), interval: Number(v.interval) || 0,
-    easeFactor: Number(v.easeFactor) || 2.5, repetitions: Number(v.repetitions) || 0, createdAt: safeStr(v.createdAt) };
+    easeFactor: Number(v.easeFactor) || 2.5, repetitions: Number(v.repetitions) || 0, correctCount: Number(v.correctCount) || 0, wrongCount: Number(v.wrongCount) || 0, lastReviewed: safeStr(v.lastReviewed), createdAt: safeStr(v.createdAt) };
 }
 function normalizeGrammar(g) {
   const lang = safeStr(g.lang);
@@ -962,7 +993,7 @@ function normalizeGrammar(g) {
     examples: safeStr(g.examples), tags: safeStr(g.tags), category: cleanCategory(g.category, lang),
     level: safeStr(g.level), difficulty: Number(g.difficulty) || 0,
     nextReview: safeStr(g.nextReview), interval: Number(g.interval) || 0,
-    easeFactor: Number(g.easeFactor) || 2.5, repetitions: Number(g.repetitions) || 0, createdAt: safeStr(g.createdAt) };
+    easeFactor: Number(g.easeFactor) || 2.5, repetitions: Number(g.repetitions) || 0, correctCount: Number(g.correctCount) || 0, wrongCount: Number(g.wrongCount) || 0, lastReviewed: safeStr(g.lastReviewed), createdAt: safeStr(g.createdAt) };
 }
 
 function _mergeItems(local, remote, type) {
@@ -981,6 +1012,7 @@ function _mergeItems(local, remote, type) {
       if (!item.example && loc.example) item.example = loc.example;
       if (!item.examples && loc.examples) item.examples = loc.examples;
       if (!item.level && loc.level) item.level = loc.level;
+      ['article','plural','verbForm','tone'].forEach(k=>{ if (!item[k] && loc[k]) item[k] = loc[k]; });
     }
     if (!merged[k]) merged[k] = item;
   });
@@ -1053,11 +1085,11 @@ function sm2(quality, item) {
   else { reps = 0; ivl = 1; }
   ef = ef + (0.1 - (5 - quality) * (0.08 + (5 - quality) * 0.02)); if (ef < 1.3) ef = 1.3;
   const next = new Date(); next.setDate(next.getDate() + ivl);
-  return { repetitions:reps, interval:ivl, easeFactor:Math.round(ef*100)/100, nextReview:next.toISOString().split('T')[0] };
+  return { repetitions:reps, interval:ivl, easeFactor:Math.round(ef*100)/100, nextReview:localDateStr(next) };
 }
 
 function getDueCount() {
-  const today = new Date().toISOString().split('T')[0]; const lang = state.filter.lang;
+  const today = todayStr(); const lang = state.filter.lang;
   let vocab = state.vocabulary; let gram = state.grammar;
   if (lang) { vocab = vocab.filter(v => v.lang === lang); gram = gram.filter(g => g.lang === lang); }
   return vocab.filter(v => !v.nextReview || v.nextReview <= today).length + gram.filter(g => !g.nextReview || g.nextReview <= today).length;
@@ -1070,12 +1102,100 @@ function uid() { return Date.now().toString(36) + Math.random().toString(36).sub
 function esc(s) { const d=document.createElement('div');d.textContent=s==null?'':s;return d.innerHTML; }
 function shuffle(a){const b=[...a];for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]];}return b;}
 function debounce(fn,ms){let t;return(...a)=>{clearTimeout(t);t=setTimeout(()=>fn(...a),ms);};}
-function todayStr(){ return new Date().toISOString().split('T')[0]; }
-function formatDate(d){if(!d)return'';try{return new Date(d).toLocaleDateString('en',{month:'short',day:'numeric'});}catch(e){return d;}}
+function localDateStr(d){ d = d || new Date(); const p=n=>String(n).padStart(2,'0'); return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate()); }
+function todayStr(){ return localDateStr(new Date()); }
+function addDaysStr(dateStr, days){ const p=String(dateStr).split('-').map(Number); const d=new Date(p[0],(p[1]||1)-1,p[2]||1); d.setDate(d.getDate()+days); return localDateStr(d); }
+function formatDate(d){if(!d)return'';try{const p=String(d).slice(0,10).split('-').map(Number); const dt=(p.length===3&&p[0]>0)?new Date(p[0],p[1]-1,p[2]):new Date(d); return dt.toLocaleDateString('en',{month:'short',day:'numeric'});}catch(e){return d;}}
 function langLabel(code){return LANGS[code]?(LANGS[code].emoji+' '+LANGS[code].name):code;}
 function getActiveLangs(){
   const s=new Set(state.config.languages||[]);
   state.vocabulary.forEach(v=>{if(v.lang)s.add(v.lang);}); state.grammar.forEach(g=>{if(g.lang)s.add(g.lang);}); return [...s];
+}
+
+/* ============================================================
+   v2 HELPERS: TTS, answer tolerance, stats
+   ============================================================ */
+const TTS_LANG = { ja:'ja-JP', es:'es-ES', de:'de-DE', fr:'fr-FR', ko:'ko-KR', zh:'zh-CN', it:'it-IT', pt:'pt-PT', ru:'ru-RU', cs:'cs-CZ' };
+function speakText(text, lang) {
+  if (!text || !('speechSynthesis' in window)) { showToast('呢部裝置唔支援朗讀','info'); return; }
+  try {
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(String(text));
+    u.lang = TTS_LANG[lang] || lang || 'en-US'; u.rate = 0.92;
+    const voices = window.speechSynthesis.getVoices() || [];
+    const voice = voices.find(v=>v.lang && v.lang.toLowerCase().startsWith(u.lang.slice(0,2).toLowerCase()));
+    if (voice) u.voice = voice;
+    window.speechSynthesis.speak(u);
+  } catch(e) { showToast('朗讀唔到，請再試','error'); }
+}
+function speakItem(id, type) {
+  const item = type==='grammar' ? state.grammar.find(g=>g.id===id) : state.vocabulary.find(v=>v.id===id);
+  if (!item) return;
+  speakText(type==='grammar' ? (String(item.examples||'').split('\n')[0] || item.pattern) : item.word, item.lang);
+}
+function speakerBtn(id, type) {
+  return `<button type="button" class="speaker-btn" aria-label="朗讀" title="朗讀" onclick="event.stopPropagation();speakItem('${id}','${type||'vocab'}')"><i class="fas fa-volume-high"></i></button>`;
+}
+function normalizeAnswer(s) {
+  return String(s==null?'':s).normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+    .toLowerCase().replace(/[\s\p{P}\p{S}]+/gu,'');
+}
+function answersMatch(input, answer) {
+  const given = normalizeAnswer(input); if (!given) return false;
+  const alts = String(answer==null?'':answer).split(/[\/;；、,，／]/).map(normalizeAnswer).filter(Boolean);
+  if (normalizeAnswer(answer) === given) return true;
+  return alts.includes(given);
+}
+function recordReview(correct) {
+  const day = todayStr();
+  if (!state.stats.days[day]) state.stats.days[day] = { reviewed:0, correct:0 };
+  state.stats.days[day].reviewed++; if (correct) state.stats.days[day].correct++;
+  saveStats();
+}
+function statsSnapshot() {
+  const day = todayStr();
+  return { day, value: state.stats.days[day] ? Object.assign({}, state.stats.days[day]) : null };
+}
+function restoreStatsSnapshot(snap) {
+  if (!snap) return;
+  if (snap.value) state.stats.days[snap.day] = Object.assign({}, snap.value);
+  else delete state.stats.days[snap.day];
+  saveStats();
+}
+function currentStreak() {
+  let day = todayStr();
+  if (!state.stats.days[day] || !state.stats.days[day].reviewed) day = addDaysStr(day,-1);
+  let streak = 0;
+  while (state.stats.days[day] && state.stats.days[day].reviewed > 0) { streak++; day = addDaysStr(day,-1); }
+  return streak;
+}
+function weakestItems(lang, limit) {
+  const pool = [
+    ...state.vocabulary.filter(v=>!lang||v.lang===lang).map(v=>({item:v,type:'vocab',label:v.word,sub:v.meaning})),
+    ...state.grammar.filter(g=>!lang||g.lang===lang).map(g=>({item:g,type:'grammar',label:g.pattern,sub:g.explanation}))
+  ].filter(x=>(Number(x.item.wrongCount)||0)>0);
+  pool.sort((a,b)=>((b.item.wrongCount-b.item.correctCount)-(a.item.wrongCount-a.item.correctCount)) || ((a.item.easeFactor||2.5)-(b.item.easeFactor||2.5)));
+  return pool.slice(0, limit||5);
+}
+function dueForecast(lang) {
+  const today = todayStr(); const out = [];
+  for (let i=0;i<7;i++) out.push({ date:addDaysStr(today,i), count:0 });
+  const bump = item => {
+    if (lang && item.lang!==lang) return;
+    const nr = item.nextReview || today;
+    if (nr <= today) out[0].count++;
+    else { const slot = out.find(o=>o.date===nr); if (slot) slot.count++; }
+  };
+  state.vocabulary.forEach(bump); state.grammar.forEach(bump);
+  return out;
+}
+function grammarCloze(item) {
+  const examples = String(item.examples||'').split('\n').map(s=>s.trim()).filter(Boolean);
+  const first = examples[0] || '';
+  const core = String(item.pattern||'').replace(/[〜~～\s]/g,'').split(/[\/／]/)[0];
+  if (first && core && first.includes(core)) return first.replace(core,'＿＿＿＿');
+  if (first) return first;
+  return '回想呢個文法點用，諗好先撳「顯示答案」。' + (item.level ? '（'+item.level+'）' : '');
 }
 
 /* ============================================================
@@ -1157,11 +1277,16 @@ function renderDashboard() {
     <div class="dash-search stagger" style="animation-delay:.03s"><input id="dash-search-input" type="text" placeholder="Search your words & grammar..." autocomplete="off"><i class="fas fa-search ds-icon"></i><div class="dash-suggest" id="dash-suggest"></div></div>
     <div id="dash-detail-slot"></div>
     <div class="stats-grid stagger" style="animation-delay:.06s"><div class="stat-card"><div class="num">${vocabCount}</div><div class="lbl">Words</div></div><div class="stat-card"><div class="num">${gramCount}</div><div class="lbl">Grammar</div></div><div class="stat-card accent"><div class="num">${due}</div><div class="lbl">Due</div></div></div>
-    ${due > 0 ? `<div class="review-banner stagger" style="animation-delay:.1s"><div class="rb-info"><h3>${due} item${due>1?'s':''} due for review</h3><p>Keep your streak going!</p></div><button class="btn btn-primary btn-sm" onclick="startDueReview()">Review</button></div>` : ''}
+    ${due > 0 ? `<div class="review-banner stagger" style="animation-delay:.1s"><div class="rb-info"><h3>${due} item${due>1?'s':''} due for review</h3><p>慢慢嚟，溫一張都係進步。</p></div><button class="btn btn-primary btn-sm" onclick="startDueReview()">Review</button></div>` : ''}
+    ${(()=>{ const dayStats=(state.stats.days[todayStr()]||{reviewed:0,correct:0}); const acc=dayStats.reviewed?Math.round(dayStats.correct/dayStats.reviewed*100):null; const streak=currentStreak(); const weak=weakestItems(lang,5); const fc=dueForecast(lang); const maxFc=Math.max(1,...fc.map(x=>x.count));
+      return `<div class="stats-panel stagger"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px"><div><b>今日溫咗 ${dayStats.reviewed} 項</b>${acc!==null?` · 正確率 ${acc}%`:''}</div><div>${streak>0?`連續 ${streak} 日有溫習 🌱`:'今日溫一項就開始到 🌱'}</div></div>
+      <div class="forecast-panel" style="margin:12px 0 0"><b style="font-size:13px">未來 7 日到期</b>${fc.map((x,i)=>`<div class="forecast-row"><span class="fl">${i===0?'今日':formatDate(x.date)}</span><span class="forecast-bar" style="width:${Math.round(x.count/maxFc*55)}%"></span><span>${x.count}</span></div>`).join('')}</div>
+      ${weak.length?`<div class="weak-panel" style="margin:12px 0 0"><b style="font-size:13px">最需要加強</b>${weak.map(w=>`<div class="weak-item" onclick="${w.type==='vocab'?`showEditWordModal('${w.item.id}')`:`showEditGrammarModal('${w.item.id}')`}"><span><b>${esc(w.label)}</b> <span style="color:var(--text-2)">${esc(String(w.sub||'').substring(0,28))}</span></span><span style="color:var(--text-2);font-size:12px">錯 ${w.item.wrongCount||0} · 對 ${w.item.correctCount||0}</span></div>`).join('')}</div>`:''}</div>`; })()}
     ${recent.length > 0 ? `<div class="section-head stagger" style="animation-delay:.18s"><h2>Recently Added</h2></div>${recent.map((r,i)=>{const isV='word' in r&&r.word;return `<div class="recent-item stagger" style="animation-delay:${0.2+i*0.04}s" onclick="${isV?`showEditWordModal('${r.id}')`:`showEditGrammarModal('${r.id}')`}"><div class="ri-icon ${isV?'vocab':'grammar'}"><i class="fas ${isV?'fa-language':'fa-book-open'}"></i></div><div><div class="ri-word">${esc(isV?r.word:r.pattern)}</div><div class="ri-meaning">${esc(isV?r.meaning:r.explanation).substring(0,50)}</div></div></div>`;}).join('')}` : `<div class="empty-state stagger" style="animation-delay:.12s"><div class="empty-icon">🌱</div><h3>Start learning!</h3><p>Add your first word or grammar point to begin.</p></div>`}`;
+  el.insertAdjacentHTML('beforeend', `<div class="version-marker">Language App ${APP_VERSION}</div>`);
   initDashSearch();
 }
-function startDueReview() { state.quiz.lang = state.filter.lang; state.quiz.type = 'flashcard'; navigate('quiz'); startQuiz('flashcard',state.filter.lang,20,true); }
+function startDueReview() { state.quiz.lang = state.filter.lang; state.quiz.type = 'due-mixed'; navigate('quiz'); startQuiz('due-mixed',state.filter.lang,20,true); }
 
 function initDashSearch() {
   const inp = document.getElementById('dash-search-input'); const suggest = document.getElementById('dash-suggest');
@@ -1195,7 +1320,7 @@ function selectDashResult(idx) {
 
 function showDashDetail(type, item) {
   const slot = document.getElementById('dash-detail-slot'); if (!slot) return;
-  if (type === 'vocab') { slot.innerHTML = `<div class="dash-detail"><button class="dd-close" onclick="this.parentElement.remove()"><i class="fas fa-times"></i></button><div class="dd-word">${esc(item.word)}</div>${item.reading?`<div class="dd-reading">${esc(item.reading)}</div>`:''}${item.article?`<div class="dd-article">${esc(item.article)}</div>`:''}<div class="dd-meaning">${esc(item.meaning)}</div>${item.example?`<div class="dd-example">${esc(item.example)}</div>`:''}${item.category?`<div class="dd-folder"><i class="fas fa-folder"></i> ${esc(item.category)}</div>`:''}</div>`; }
+  if (type === 'vocab') { slot.innerHTML = `<div class="dash-detail"><button class="dd-close" onclick="this.parentElement.remove()"><i class="fas fa-times"></i></button><div class="word-row"><div class="dd-word">${esc(item.word)}</div>${speakerBtn(item.id,'vocab')}</div>${item.reading?`<div class="dd-reading">${esc(item.reading)}</div>`:''}${item.article?`<div class="dd-article">${esc(item.article)}</div>`:''}<div class="dd-meaning">${esc(item.meaning)}</div>${item.example?`<div class="dd-example">${esc(item.example)}</div>`:''}${item.category?`<div class="dd-folder"><i class="fas fa-folder"></i> ${esc(item.category)}</div>`:''}</div>`; }
   else { slot.innerHTML = `<div class="dash-detail"><button class="dd-close" onclick="this.parentElement.remove()"><i class="fas fa-times"></i></button><div class="dd-word" style="font-size:22px">${esc(item.pattern)}</div><div class="dd-meaning" style="margin-top:8px">${esc(item.explanation)}</div>${item.examples?`<div class="dd-example">${esc(item.examples)}</div>`:''}${item.category?`<div class="dd-folder"><i class="fas fa-folder"></i> ${esc(item.category)}</div>`:''}</div>`; }
 }
 
@@ -1206,7 +1331,7 @@ function _wordLevelListHTML(lang, levels, sq) {
   if (sq) {
     const matches = state.vocabulary.filter(v => v.lang === lang && (v.word.toLowerCase().includes(sq) || v.meaning.toLowerCase().includes(sq) || (v.reading||'').toLowerCase().includes(sq) || (v.category||'').toLowerCase().includes(sq) || (v.level||'').toLowerCase().includes(sq))).sort((a,b)=>(b.createdAt||'').localeCompare(a.createdAt||''));
     if (matches.length === 0) return '<div class="empty-state"><div class="empty-icon">🔍</div><h3>No matches</h3></div>';
-    return `<div style="font-size:13px;color:var(--text-2);margin-bottom:8px;font-weight:600">${matches.length} result${matches.length!==1?'s':''}</div>` + matches.map((v,i)=>`<div class="item-card stagger" style="animation-delay:${Math.min(i*0.03,0.5)}s" onclick="showEditWordModal('${v.id}')"><div style="display:flex;justify-content:space-between;align-items:flex-start"><div style="flex:1;min-width:0"><div class="word">${esc(v.word)}</div>${v.reading?`<div class="reading">${esc(v.reading)}</div>`:''}</div><button class="btn-move-folder" onclick="event.stopPropagation();showMoveToFolder('${v.id}','vocab')" title="Move to folder"><i class="fas fa-folder-arrow-down"></i></button></div><div class="meaning">${esc(v.meaning)}</div><div class="meta">${v.level?`<span class="search-folder-tag"><i class="fas fa-layer-group"></i> ${esc(v.level)}</span>`:''}${v.category?`<span class="search-folder-tag"><i class="fas fa-folder"></i> ${esc(v.category)}</span>`:''}</div></div>`).join('');
+    return `<div style="font-size:13px;color:var(--text-2);margin-bottom:8px;font-weight:600">${matches.length} result${matches.length!==1?'s':''}</div>` + matches.map((v,i)=>`<div class="item-card stagger" style="animation-delay:${Math.min(i*0.03,0.5)}s" onclick="showEditWordModal('${v.id}')"><div style="display:flex;justify-content:space-between;align-items:flex-start"><div style="flex:1;min-width:0"><div class="word-row"><div class="word">${esc(v.word)}</div>${speakerBtn(v.id,'vocab')}</div>${v.reading?`<div class="reading">${esc(v.reading)}</div>`:''}</div><button class="btn-move-folder" onclick="event.stopPropagation();showMoveToFolder('${v.id}','vocab')" title="Move to folder"><i class="fas fa-folder-arrow-down"></i></button></div><div class="meaning">${esc(v.meaning)}</div><div class="meta">${v.level?`<span class="search-folder-tag"><i class="fas fa-layer-group"></i> ${esc(v.level)}</span>`:''}${v.category?`<span class="search-folder-tag"><i class="fas fa-folder"></i> ${esc(v.category)}</span>`:''}</div></div>`).join('');
   }
   return `<div class="folder-list">${levels.map((lv,i) => { const count = state.vocabulary.filter(v => v.lang === lang && v.level === lv).length; return `<div class="folder-row stagger" style="animation-delay:${Math.min(i*0.03,0.4)}s"><div class="folder-icon"><i class="fas fa-layer-group" style="color:var(--accent)"></i></div><div class="folder-info" onclick="openLevel('${esc(lv)}')"><div class="folder-name">${esc(lv)}</div><div class="folder-count">${count} word${count!==1?'s':''}</div></div></div>`; }).join('')}${(()=>{ const unleveledCount = state.vocabulary.filter(v => v.lang === lang && !v.level).length; return unleveledCount > 0 ? `<div class="folder-row stagger"><div class="folder-icon"><i class="fas fa-layer-group" style="color:var(--text-2)"></i></div><div class="folder-info" onclick="openLevel('__none')"><div class="folder-name">No Level</div><div class="folder-count">${unleveledCount} word${unleveledCount!==1?'s':''}</div></div></div>` : ''; })()}</div>`;
 }
@@ -1218,7 +1343,7 @@ function _wordFolderListHTML(lang, sq) {
   if (sq) {
     const matches = pool.filter(v => v.word.toLowerCase().includes(sq) || v.meaning.toLowerCase().includes(sq) || (v.reading||'').toLowerCase().includes(sq) || (v.category||'').toLowerCase().includes(sq)).sort((a,b)=>(b.createdAt||'').localeCompare(a.createdAt||''));
     if (matches.length === 0) return '<div class="empty-state"><div class="empty-icon">🔍</div><h3>No matches</h3></div>';
-    return `<div style="font-size:13px;color:var(--text-2);margin-bottom:8px;font-weight:600">${matches.length} result${matches.length!==1?'s':''}</div>` + matches.map((v,i)=>`<div class="item-card stagger" style="animation-delay:${Math.min(i*0.03,0.5)}s" onclick="showEditWordModal('${v.id}')"><div style="display:flex;justify-content:space-between;align-items:flex-start"><div style="flex:1;min-width:0"><div class="word">${esc(v.word)}</div>${v.reading?`<div class="reading">${esc(v.reading)}${v.tone?` <span style="opacity:0.7;font-size:12px">[${esc(v.tone)}]</span>`:''}</div>`:''}</div><button class="btn-move-folder" onclick="event.stopPropagation();showMoveToFolder('${v.id}','vocab')" title="Move"><i class="fas fa-folder-arrow-down"></i></button></div><div class="meaning">${esc(v.meaning)}</div><div class="meta">${v.category?`<span class="search-folder-tag"><i class="fas fa-folder"></i> ${esc(v.category)}</span>`:''}</div></div>`).join('');
+    return `<div style="font-size:13px;color:var(--text-2);margin-bottom:8px;font-weight:600">${matches.length} result${matches.length!==1?'s':''}</div>` + matches.map((v,i)=>`<div class="item-card stagger" style="animation-delay:${Math.min(i*0.03,0.5)}s" onclick="showEditWordModal('${v.id}')"><div style="display:flex;justify-content:space-between;align-items:flex-start"><div style="flex:1;min-width:0"><div class="word-row"><div class="word">${esc(v.word)}</div>${speakerBtn(v.id,'vocab')}</div>${v.reading?`<div class="reading">${esc(v.reading)}${v.tone?` <span style="opacity:0.7;font-size:12px">[${esc(v.tone)}]</span>`:''}</div>`:''}</div><button class="btn-move-folder" onclick="event.stopPropagation();showMoveToFolder('${v.id}','vocab')" title="Move"><i class="fas fa-folder-arrow-down"></i></button></div><div class="meaning">${esc(v.meaning)}</div><div class="meta">${v.category?`<span class="search-folder-tag"><i class="fas fa-folder"></i> ${esc(v.category)}</span>`:''}</div></div>`).join('');
   }
   const allCats = getUsedCategories(lang, 'vocab'); const uncatCount = pool.filter(v => !v.category).length;
   const cats = allCats.filter(c => pool.some(v => v.category === c));
@@ -1228,7 +1353,7 @@ function _wordFolderListHTML(lang, sq) {
 
 function _wordItemListHTML(filtered, showFolder) {
   return filtered.length === 0 ? '<div class="empty-state"><div class="empty-icon">📝</div><h3>No words here</h3></div>' :
-    filtered.map((v,i)=>`<div class="item-card stagger" style="animation-delay:${Math.min(i*0.03,0.5)}s" onclick="showEditWordModal('${v.id}')"><div style="display:flex;justify-content:space-between;align-items:flex-start"><div style="flex:1;min-width:0"><div class="word">${esc(v.word)}</div>${v.reading?`<div class="reading">${esc(v.reading)}${v.tone?` <span style="opacity:0.7;font-size:12px">[${esc(v.tone)}]</span>`:''}</div>`:''}${v.article?`<span class="tag" style="font-size:11px;margin-top:3px">${esc(v.article)}</span>`:''}</div><button class="btn-move-folder" onclick="event.stopPropagation();showMoveToFolder('${v.id}','vocab')" title="Move"><i class="fas fa-folder-arrow-down"></i></button></div><div class="meaning">${esc(v.meaning)}</div>${v.example?`<div class="example">${esc(v.example)}</div>`:''}<div class="meta">${showFolder?`<span class="search-folder-tag"><i class="fas fa-folder"></i> ${esc(v.category||'Unfiled')}</span>`:''}${v.nextReview?`<span style="font-size:11px;color:var(--text-2)"><i class="fas fa-clock"></i> ${formatDate(v.nextReview)}</span>`:''}</div></div>`).join('');
+    filtered.map((v,i)=>`<div class="item-card stagger" style="animation-delay:${Math.min(i*0.03,0.5)}s" onclick="showEditWordModal('${v.id}')"><div style="display:flex;justify-content:space-between;align-items:flex-start"><div style="flex:1;min-width:0"><div class="word-row"><div class="word">${esc(v.word)}</div>${speakerBtn(v.id,'vocab')}</div>${v.reading?`<div class="reading">${esc(v.reading)}${v.tone?` <span style="opacity:0.7;font-size:12px">[${esc(v.tone)}]</span>`:''}</div>`:''}${v.article?`<span class="tag" style="font-size:11px;margin-top:3px">${esc(v.article)}</span>`:''}</div><button class="btn-move-folder" onclick="event.stopPropagation();showMoveToFolder('${v.id}','vocab')" title="Move"><i class="fas fa-folder-arrow-down"></i></button></div><div class="meaning">${esc(v.meaning)}</div>${v.example?`<div class="example">${esc(v.example)}</div>`:''}<div class="meta">${showFolder?`<span class="search-folder-tag"><i class="fas fa-folder"></i> ${esc(v.category||'Unfiled')}</span>`:''}${v.nextReview?`<span style="font-size:11px;color:var(--text-2)"><i class="fas fa-clock"></i> ${formatDate(v.nextReview)}</span>`:''}</div></div>`).join('');
 }
 
 function renderWords(searchOnly) {
@@ -1467,7 +1592,7 @@ function showAddWordModal() {
   const lang = state.filter.lang; const la = langAttr(lang);
   const currentFolder = state.filter.openFolder && state.filter.openFolder !== '__uncat' ? state.filter.openFolder : '';
   const currentLevel = state.filter.level && state.filter.level !== '__none' ? state.filter.level : '';
-  showModal(`<h2>Add Word</h2><form id="add-word-form" onsubmit="handleAddWord(event)"><div class="form-group"><label>Word / Expression</label><input id="aw-word" required placeholder="Enter word" lang="${la}"><div id="aw-dupe-warn"></div></div><div id="aw-extra-fields">${renderLangFields(lang,'aw')}</div>${lang!=='de'?`<div class="form-group"><label>Tone / 聲調</label><div class="tone-toggles" id="aw-tone-toggles"><button type="button" class="tone-toggle" data-tone="0" onclick="toggleTone(this,'aw-tone')">0</button><button type="button" class="tone-toggle" data-tone="1" onclick="toggleTone(this,'aw-tone')">1</button><button type="button" class="tone-toggle" data-tone="2" onclick="toggleTone(this,'aw-tone')">2</button><button type="button" class="tone-toggle" data-tone="3" onclick="toggleTone(this,'aw-tone')">3</button><button type="button" class="tone-toggle" data-tone="4" onclick="toggleTone(this,'aw-tone')">4</button><button type="button" class="tone-toggle" data-tone="5" onclick="toggleTone(this,'aw-tone')">5</button></div><div class="tone-input-row"><input id="aw-tone" placeholder="或自由填寫，例如：輕聲、陽平…" style="font-size:16px"></div></div>`:''}<div class="form-group"><label>Meaning</label><input id="aw-meaning" required placeholder="翻譯 / 意思" lang="zh"></div><div class="form-group"><label>Example Sentence</label><textarea id="aw-example" placeholder="Optional example sentence" lang="${la}"></textarea></div><div class="form-row"><div class="form-group"><label>Level</label>${renderLevelSelect('aw-level', currentLevel, lang)}</div><div class="form-group"><label>Folder</label>${renderCategorySelect('aw-category',currentFolder)}</div></div><div class="modal-actions"><button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button><button type="submit" class="btn btn-primary"><i class="fas fa-plus"></i> Add</button></div></form>`);
+  showModal(`<h2>Add Word</h2><form id="add-word-form" onsubmit="handleAddWord(event)"><div class="form-group"><label>Word / Expression</label><input id="aw-word" required placeholder="Enter word" lang="${la}"><div id="aw-dupe-warn"></div></div><div id="aw-extra-fields">${renderLangFields(lang,'aw')}</div>${lang==='zh'?`<div class="form-group"><label>Tone / 聲調</label><div class="tone-toggles" id="aw-tone-toggles"><button type="button" class="tone-toggle" data-tone="0" onclick="toggleTone(this,'aw-tone')">0</button><button type="button" class="tone-toggle" data-tone="1" onclick="toggleTone(this,'aw-tone')">1</button><button type="button" class="tone-toggle" data-tone="2" onclick="toggleTone(this,'aw-tone')">2</button><button type="button" class="tone-toggle" data-tone="3" onclick="toggleTone(this,'aw-tone')">3</button><button type="button" class="tone-toggle" data-tone="4" onclick="toggleTone(this,'aw-tone')">4</button><button type="button" class="tone-toggle" data-tone="5" onclick="toggleTone(this,'aw-tone')">5</button></div><div class="tone-input-row"><input id="aw-tone" placeholder="或自由填寫，例如：輕聲、陽平…" style="font-size:16px"></div></div>`:''}<div class="form-group"><label>Meaning</label><input id="aw-meaning" required placeholder="翻譯 / 意思" lang="zh"></div><div class="form-group"><label>Example Sentence</label><textarea id="aw-example" placeholder="Optional example sentence" lang="${la}"></textarea></div><div class="form-row"><div class="form-group"><label>Level</label>${renderLevelSelect('aw-level', currentLevel, lang)}</div><div class="form-group"><label>Folder</label>${renderCategorySelect('aw-category',currentFolder)}</div></div><div class="modal-actions"><button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button><button type="submit" class="btn btn-primary"><i class="fas fa-plus"></i> Add</button></div></form>`);
   setupCategorySelect('aw-category');
   const _awDupeCheck = debounce(() => checkWordDupe('aw-word','aw-dupe-warn'), 300);
   document.getElementById('aw-word').addEventListener('input', _awDupeCheck);
@@ -1490,10 +1615,10 @@ function checkWordDupe(inputId, warnId) { const val = document.getElementById(in
 function checkGrammarDupe(inputId, warnId) { const val = document.getElementById(inputId).value.trim(); const warn = document.getElementById(warnId); if (!warn) return; if (!val) { warn.innerHTML = ''; return; } const lang = state.filter.lang; const dupe = state.grammar.find(g => g.lang === lang && g.pattern.trim().toLowerCase() === val.toLowerCase()); if (dupe) { warn.innerHTML = `<div class="dupe-warn"><i class="fas fa-exclamation-triangle"></i><span><b>"${esc(val)}"</b> already exists in <b>${esc(dupe.category||'Unfiled')}</b></span></div>`; } else { warn.innerHTML = ''; } }
 
 function handleAddWord(e) { e.preventDefault(); const lang = state.filter.lang; const wordVal = document.getElementById('aw-word').value.trim(); const dupe = state.vocabulary.find(v => v.lang === lang && v.word.trim().toLowerCase() === wordVal.toLowerCase()); if (dupe) { showConfirm(`"${wordVal}" already exists in "${dupe.category||'Unfiled'}".\nMeaning: ${dupe.meaning}\n\nAdd anyway?`, () => { _doAddWord(lang, wordVal); }); return; } _doAddWord(lang, wordVal); }
-function _doAddWord(lang, wordVal) { const data = { id: uid(), lang, word: wordVal, reading: (document.getElementById('aw-reading')||{}).value||'', tone: (document.getElementById('aw-tone')||{}).value||'', article: (document.getElementById('aw-article')||{}).value||'', plural: (document.getElementById('aw-plural')||{}).value||'', meaning: document.getElementById('aw-meaning').value.trim(), example: document.getElementById('aw-example').value.trim(), tags: '', category: document.getElementById('aw-category').value.trim(), level: (document.getElementById('aw-level')||{}).value||'', difficulty:0, nextReview:'', interval:0, easeFactor:2.5, repetitions:0, createdAt: new Date().toISOString() }; state.vocabulary.push(data); saveVocab(); closeModal(); showToast('Word added!','success'); renderCurrentView(); syncManager.push(() => api.add('Vocabulary', data), 'add word'); }
+function _doAddWord(lang, wordVal) { const data = { id: uid(), lang, word: wordVal, reading: (document.getElementById('aw-reading')||{}).value||'', tone: (document.getElementById('aw-tone')||{}).value||'', article: (document.getElementById('aw-article')||{}).value||'', plural: (document.getElementById('aw-plural')||{}).value||'', verbForm: (document.getElementById('aw-verbForm')||{}).value||'', meaning: document.getElementById('aw-meaning').value.trim(), example: document.getElementById('aw-example').value.trim(), tags: '', category: document.getElementById('aw-category').value.trim(), level: (document.getElementById('aw-level')||{}).value||'', difficulty:0, nextReview:'', interval:0, easeFactor:2.5, repetitions:0, correctCount:0, wrongCount:0, lastReviewed:'', createdAt: new Date().toISOString() }; state.vocabulary.push(data); saveVocab(); closeModal(); showToast('Word added!','success'); renderCurrentView(); syncManager.push(() => api.add('Vocabulary', data), 'add word'); }
 
-function showEditWordModal(id) { const v = state.vocabulary.find(x=>x.id===id); if(!v) return; showModal(`<h2>Edit Word</h2><form id="edit-word-form" onsubmit="handleEditWord(event,'${id}')"><div class="form-group"><label>Word</label><input id="ew-word" lang="${langAttr(v.lang)}" required value="${esc(v.word)}"></div><div id="ew-extra-fields">${renderLangFields(v.lang,'ew')}</div>${v.lang!=='de'?`<div class="form-group"><label>Tone / 聲調</label><div class="tone-toggles" id="ew-tone-toggles"><button type="button" class="tone-toggle" data-tone="0" onclick="toggleTone(this,'ew-tone')">0</button><button type="button" class="tone-toggle" data-tone="1" onclick="toggleTone(this,'ew-tone')">1</button><button type="button" class="tone-toggle" data-tone="2" onclick="toggleTone(this,'ew-tone')">2</button><button type="button" class="tone-toggle" data-tone="3" onclick="toggleTone(this,'ew-tone')">3</button><button type="button" class="tone-toggle" data-tone="4" onclick="toggleTone(this,'ew-tone')">4</button><button type="button" class="tone-toggle" data-tone="5" onclick="toggleTone(this,'ew-tone')">5</button></div><div class="tone-input-row"><input id="ew-tone" placeholder="或自由填寫" style="font-size:16px" value="${esc(v.tone||'')}"></div></div>`:''}<div class="form-group"><label>Meaning</label><input id="ew-meaning" lang="zh" required value="${esc(v.meaning)}"></div><div class="form-group"><label>Example</label><textarea id="ew-example" lang="${langAttr(v.lang)}">${esc(v.example)}</textarea></div><div class="form-row"><div class="form-group"><label>Level</label>${renderLevelSelect('ew-level', v.level||'', v.lang)}</div><div class="form-group"><label>Folder</label>${renderCategorySelect('ew-category',v.category||'')}</div></div><div class="modal-actions"><button type="button" class="btn btn-danger btn-sm" onclick="deleteWord('${id}')"><i class="fas fa-trash"></i></button><button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button><button type="submit" class="btn btn-primary">Save</button></div></form>`); setupCategorySelect('ew-category'); setTimeout(()=>{ const re=document.getElementById('ew-reading');if(re)re.value=v.reading||''; const ar=document.getElementById('ew-article');if(ar)ar.value=v.article||''; const pl=document.getElementById('ew-plural');if(pl)pl.value=v.plural||''; syncArticleToggles('ew'); syncToneToggles('ew-tone-toggles','ew-tone'); },50); }
-function handleEditWord(e, id) { e.preventDefault(); const idx=state.vocabulary.findIndex(x=>x.id===id); if(idx<0)return; const v=state.vocabulary[idx]; v.word=document.getElementById('ew-word').value.trim(); v.reading=(document.getElementById('ew-reading')||{}).value||''; v.tone=(document.getElementById('ew-tone')||{}).value||''; v.article=(document.getElementById('ew-article')||{}).value||''; v.plural=(document.getElementById('ew-plural')||{}).value||''; v.meaning=document.getElementById('ew-meaning').value.trim(); v.example=document.getElementById('ew-example').value.trim(); v.category=document.getElementById('ew-category').value.trim(); v.level=(document.getElementById('ew-level')||{}).value||''; saveVocab(); closeModal(); showToast('Word updated','success'); renderCurrentView(); syncManager.push(()=>api.update('Vocabulary',id,v),'update word'); }
+function showEditWordModal(id) { const v = state.vocabulary.find(x=>x.id===id); if(!v) return; showModal(`<h2>Edit Word</h2><form id="edit-word-form" onsubmit="handleEditWord(event,'${id}')"><div class="form-group"><label>Word</label><input id="ew-word" lang="${langAttr(v.lang)}" required value="${esc(v.word)}"></div><div id="ew-extra-fields">${renderLangFields(v.lang,'ew')}</div>${v.lang==='zh'?`<div class="form-group"><label>Tone / 聲調</label><div class="tone-toggles" id="ew-tone-toggles"><button type="button" class="tone-toggle" data-tone="0" onclick="toggleTone(this,'ew-tone')">0</button><button type="button" class="tone-toggle" data-tone="1" onclick="toggleTone(this,'ew-tone')">1</button><button type="button" class="tone-toggle" data-tone="2" onclick="toggleTone(this,'ew-tone')">2</button><button type="button" class="tone-toggle" data-tone="3" onclick="toggleTone(this,'ew-tone')">3</button><button type="button" class="tone-toggle" data-tone="4" onclick="toggleTone(this,'ew-tone')">4</button><button type="button" class="tone-toggle" data-tone="5" onclick="toggleTone(this,'ew-tone')">5</button></div><div class="tone-input-row"><input id="ew-tone" placeholder="或自由填寫" style="font-size:16px" value="${esc(v.tone||'')}"></div></div>`:''}<div class="form-group"><label>Meaning</label><input id="ew-meaning" lang="zh" required value="${esc(v.meaning)}"></div><div class="form-group"><label>Example</label><textarea id="ew-example" lang="${langAttr(v.lang)}">${esc(v.example)}</textarea></div><div class="form-row"><div class="form-group"><label>Level</label>${renderLevelSelect('ew-level', v.level||'', v.lang)}</div><div class="form-group"><label>Folder</label>${renderCategorySelect('ew-category',v.category||'')}</div></div><div class="modal-actions"><button type="button" class="btn btn-danger btn-sm" onclick="deleteWord('${id}')"><i class="fas fa-trash"></i></button><button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button><button type="submit" class="btn btn-primary">Save</button></div></form>`); setupCategorySelect('ew-category'); setTimeout(()=>{ const re=document.getElementById('ew-reading');if(re)re.value=v.reading||''; const ar=document.getElementById('ew-article');if(ar)ar.value=v.article||''; const pl=document.getElementById('ew-plural');if(pl)pl.value=v.plural||''; const vf=document.getElementById('ew-verbForm');if(vf)vf.value=v.verbForm||''; syncArticleToggles('ew'); syncToneToggles('ew-tone-toggles','ew-tone'); },50); }
+function handleEditWord(e, id) { e.preventDefault(); const idx=state.vocabulary.findIndex(x=>x.id===id); if(idx<0)return; const v=state.vocabulary[idx]; v.word=document.getElementById('ew-word').value.trim(); v.reading=(document.getElementById('ew-reading')||{}).value||''; v.tone=(document.getElementById('ew-tone')||{value:v.tone||''}).value||''; v.article=(document.getElementById('ew-article')||{}).value||''; v.plural=(document.getElementById('ew-plural')||{value:v.plural||''}).value||''; v.verbForm=(document.getElementById('ew-verbForm')||{value:v.verbForm||''}).value||''; v.meaning=document.getElementById('ew-meaning').value.trim(); v.example=document.getElementById('ew-example').value.trim(); v.category=document.getElementById('ew-category').value.trim(); v.level=(document.getElementById('ew-level')||{}).value||''; saveVocab(); closeModal(); showToast('Word updated','success'); renderCurrentView(); syncManager.push(()=>api.update('Vocabulary',id,v),'update word'); }
 function deleteWord(id) { closeModal(); showConfirm('Delete this word?', ()=>{ state.vocabulary=state.vocabulary.filter(v=>v.id!==id); saveVocab(); showToast('Word deleted','info'); renderCurrentView(); syncManager.push(()=>api.del('Vocabulary',id),'delete word'); }); }
 
 /* ============================================================
@@ -1531,7 +1656,7 @@ const setGramFolderSearch=debounce(v=>{state.filter.search=v;renderGrammar(true)
 
 function showAddGrammarModal() { const lang = state.filter.lang; const currentFolder = state.filter.openFolder && state.filter.openFolder !== '__uncat' ? state.filter.openFolder : ''; const currentLevel = state.filter.level && state.filter.level !== '__none' ? state.filter.level : ''; showModal(`<h2>Add Grammar</h2><form onsubmit="handleAddGrammar(event)"><div class="form-group"><label>Pattern / Rule</label><input id="ag-pattern" lang="${langAttr(lang)}" required placeholder="e.g. ～てから"><div id="ag-dupe-warn"></div></div><div class="form-group"><label>Explanation</label><textarea id="ag-explanation" lang="zh" required placeholder="這個文法是什麼意思？"></textarea></div><div class="form-group"><label>Examples</label><textarea id="ag-examples" lang="${langAttr(lang)}" placeholder="One per line"></textarea></div><div class="form-row"><div class="form-group"><label>Level</label>${renderLevelSelect('ag-level', currentLevel, lang)}</div><div class="form-group"><label>Folder</label>${renderCategorySelect('ag-category',currentFolder,'grammar')}</div></div><div class="modal-actions"><button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button><button type="submit" class="btn btn-primary"><i class="fas fa-plus"></i> Add</button></div></form>`); setupCategorySelect('ag-category'); document.getElementById('ag-pattern').addEventListener('blur', ()=> checkGrammarDupe('ag-pattern','ag-dupe-warn')); }
 function handleAddGrammar(e) { e.preventDefault(); const lang = state.filter.lang; const patternVal = document.getElementById('ag-pattern').value.trim(); const dupe = state.grammar.find(g => g.lang === lang && g.pattern.trim().toLowerCase() === patternVal.toLowerCase()); if (dupe) { showConfirm(`"${patternVal}" already exists.\nAdd anyway?`, () => { _doAddGrammar(lang, patternVal); }); return; } _doAddGrammar(lang, patternVal); }
-function _doAddGrammar(lang, patternVal) { const data = { id:uid(), lang, pattern:patternVal, explanation:document.getElementById('ag-explanation').value.trim(), examples:document.getElementById('ag-examples').value.trim(), tags:'', category:document.getElementById('ag-category').value.trim(), level: (document.getElementById('ag-level')||{}).value||'', difficulty:0,nextReview:'',interval:0,easeFactor:2.5,repetitions:0, createdAt:new Date().toISOString() }; state.grammar.push(data); saveGrammar(); closeModal(); showToast('Grammar added!','success'); renderCurrentView(); syncManager.push(() => api.add('Grammar', data), 'add grammar'); }
+function _doAddGrammar(lang, patternVal) { const data = { id:uid(), lang, pattern:patternVal, explanation:document.getElementById('ag-explanation').value.trim(), examples:document.getElementById('ag-examples').value.trim(), tags:'', category:document.getElementById('ag-category').value.trim(), level: (document.getElementById('ag-level')||{}).value||'', difficulty:0,nextReview:'',interval:0,easeFactor:2.5,repetitions:0,correctCount:0,wrongCount:0,lastReviewed:'', createdAt:new Date().toISOString() }; state.grammar.push(data); saveGrammar(); closeModal(); showToast('Grammar added!','success'); renderCurrentView(); syncManager.push(() => api.add('Grammar', data), 'add grammar'); }
 function showEditGrammarModal(id) { const g = state.grammar.find(x=>x.id===id); if(!g) return; showModal(`<h2>Edit Grammar</h2><form onsubmit="handleEditGrammar(event,'${id}')"><div class="form-group"><label>Pattern</label><input id="eg-pattern" lang="${langAttr(g.lang)}" required value="${esc(g.pattern)}"></div><div class="form-group"><label>Explanation</label><textarea id="eg-explanation" lang="zh" required>${esc(g.explanation)}</textarea></div><div class="form-group"><label>Examples</label><textarea id="eg-examples" lang="${langAttr(g.lang)}">${esc(g.examples)}</textarea></div><div class="form-row"><div class="form-group"><label>Level</label>${renderLevelSelect('eg-level', g.level||'', g.lang)}</div><div class="form-group"><label>Folder</label>${renderCategorySelect('eg-category',g.category||'','grammar')}</div></div><div class="modal-actions"><button type="button" class="btn btn-danger btn-sm" onclick="deleteGrammar('${id}')"><i class="fas fa-trash"></i></button><button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button><button type="submit" class="btn btn-primary">Save</button></div></form>`); setupCategorySelect('eg-category'); }
 function handleEditGrammar(e, id) { e.preventDefault(); const idx=state.grammar.findIndex(x=>x.id===id); if(idx<0) return; const g=state.grammar[idx]; g.pattern=document.getElementById('eg-pattern').value.trim(); g.explanation=document.getElementById('eg-explanation').value.trim(); g.examples=document.getElementById('eg-examples').value.trim(); g.category=document.getElementById('eg-category').value.trim(); g.level=(document.getElementById('eg-level')||{}).value||''; saveGrammar(); closeModal(); showToast('Grammar updated','success'); renderCurrentView(); syncManager.push(()=>api.update('Grammar',id,g),'update grammar'); }
 function deleteGrammar(id) { closeModal(); showConfirm('Delete this grammar point?', ()=>{ state.grammar=state.grammar.filter(g=>g.id!==id); saveGrammar(); showToast('Grammar deleted','info'); renderCurrentView(); syncManager.push(()=>api.del('Grammar',id),'delete grammar'); }); }
@@ -1547,42 +1672,93 @@ function showNewCategoryPrompt(selectId) { const inp = document.createElement('d
    BATCH ADD
    ============================================================ */
 function showBatchAddModal() { const cats = getUsedCategories(state.filter.lang, 'vocab'); const currentFolder = state.filter.openFolder && state.filter.openFolder !== '__uncat' ? state.filter.openFolder : ''; showModal(`<h2><i class="fas fa-list-check" style="color:var(--accent)"></i> Batch Add Words</h2><p style="font-size:13px;color:var(--text-1);margin-bottom:12px">One word per line: <code style="font-family:var(--font-mono);background:var(--bg-0);padding:2px 6px;border-radius:4px;font-size:12px">word reading meaning</code></p><div class="form-group"><label>Folder</label><select id="ba-category"><option value="">— No folder —</option>${cats.map(c=>`<option value="${esc(c)}" ${c===currentFolder?'selected':''}>${esc(c)}</option>`).join('')}</select></div><div class="form-group"><label>Words</label><textarea id="ba-lines" rows="10" placeholder="食べ物 たべもの food" style="font-family:var(--font-mono);font-size:14px;min-height:200px"></textarea></div><div id="ba-preview" style="font-size:13px;color:var(--text-2);margin-bottom:10px"></div><div class="modal-actions"><button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button><button type="button" class="btn btn-primary" onclick="handleBatchAdd()"><i class="fas fa-plus"></i> Add All</button></div>`); const ta = document.getElementById('ba-lines'); ta.addEventListener('input', () => { document.getElementById('ba-preview').textContent = ta.value.split('\n').filter(l => l.trim()).length + ' words detected'; }); }
-function handleBatchAdd() { const lang = state.filter.lang; const category = document.getElementById('ba-category').value.trim(); const lines = document.getElementById('ba-lines').value.split('\n').map(l => l.trim()).filter(l => l); if (lines.length === 0) { showToast('Enter at least one word', 'error'); return; } let added = 0; const langDef = LANGS[lang]; const hasReading = langDef && langDef.fields && langDef.fields.some(f => f.key === 'reading'); const hasCJK = s => /[\u4E00-\u9FFF\u3400-\u4DBF]/.test(s); const hasKana = s => /[\u3040-\u309F\u30A0-\u30FF]/.test(s); const isJPToken = s => hasCJK(s) || hasKana(s); lines.forEach(line => { const tokens = line.split(/\s+/); if (tokens.length < 2) return; let word, reading = '', meaning; if (hasReading && tokens.length >= 3 && isJPToken(tokens[0]) && isJPToken(tokens[1])) { word = tokens[0]; reading = tokens[1]; meaning = tokens.slice(2).join(' '); } else { word = tokens[0]; meaning = tokens.slice(1).join(' '); } if (!word || !meaning) return; const data = { id: uid(), lang, word, reading, tone: '', article: '', plural: '', meaning, example: '', tags: '', category, level: state.filter.level && state.filter.level !== '__none' ? state.filter.level : '', difficulty: 0, nextReview: '', interval: 0, easeFactor: 2.5, repetitions: 0, createdAt: new Date().toISOString() }; state.vocabulary.push(data); syncManager.push(() => api.add('Vocabulary', {...data}), 'batch add'); added++; }); saveVocab(); closeModal(); showToast(added + ' words added!', 'success'); renderCurrentView(); }
+function handleBatchAdd() { const lang = state.filter.lang; const category = document.getElementById('ba-category').value.trim(); const lines = document.getElementById('ba-lines').value.split('\n').map(l => l.trim()).filter(l => l); if (lines.length === 0) { showToast('Enter at least one word', 'error'); return; } let added = 0; const langDef = LANGS[lang]; const hasReading = langDef && langDef.fields && langDef.fields.some(f => f.key === 'reading'); const hasCJK = s => /[\u4E00-\u9FFF\u3400-\u4DBF]/.test(s); const hasKana = s => /[\u3040-\u309F\u30A0-\u30FF]/.test(s); const isJPToken = s => hasCJK(s) || hasKana(s); lines.forEach(line => { const tokens = line.split(/\s+/); if (tokens.length < 2) return; let word, reading = '', meaning; if (hasReading && tokens.length >= 3 && isJPToken(tokens[0]) && isJPToken(tokens[1])) { word = tokens[0]; reading = tokens[1]; meaning = tokens.slice(2).join(' '); } else { word = tokens[0]; meaning = tokens.slice(1).join(' '); } if (!word || !meaning) return; const data = { id: uid(), lang, word, reading, tone: '', article: '', plural: '', verbForm: '', meaning, example: '', tags: '', category, level: state.filter.level && state.filter.level !== '__none' ? state.filter.level : '', difficulty: 0, nextReview: '', interval: 0, easeFactor: 2.5, repetitions: 0, correctCount:0, wrongCount:0, lastReviewed:'', createdAt: new Date().toISOString() }; state.vocabulary.push(data); syncManager.push(() => api.add('Vocabulary', {...data}), 'batch add'); added++; }); saveVocab(); closeModal(); showToast(added + ' words added!', 'success'); renderCurrentView(); }
 
 /* ============================================================
    QUIZ
    ============================================================ */
-function renderQuiz() { const el = document.getElementById('view-quiz'); if(state.quiz.active) { renderQuizActive(el); return; } const langs = getActiveLangs(); const total = state.vocabulary.length; const availableTypes = QUIZ_TYPES.filter(t=>{ if(!t.langOnly) return true; return state.vocabulary.some(v=>v.lang===t.langOnly); }); el.innerHTML = `<div class="quiz-setup"><h1>Quiz Time</h1><p class="sub">Test your knowledge</p>${total < 4 ? `<div class="card" style="text-align:center;padding:20px;margin-bottom:20px"><p style="font-size:14px;color:var(--text-1)">Add at least <b>4 vocabulary items</b> to start quizzing.</p></div>` : `<div class="quiz-type-grid">${availableTypes.map(t=>`<div class="quiz-type-card ${state.quiz.type===t.id?'selected':''}" onclick="selectQuizType('${t.id}')"><i class="fas ${t.icon}"></i><div class="qt-name">${t.name}</div><div class="qt-desc">${t.desc}</div></div>`).join('')}</div><div class="form-row" style="margin-bottom:10px"><div class="form-group"><label>Language</label><select id="quiz-lang" onchange="state.quiz.lang=this.value;updateQuizLevels();updateQuizFolders()">${langs.map(l=>`<option value="${l}" ${l===state.filter.lang?'selected':''}>${langLabel(l)}</option>`).join('')}</select></div><div class="form-group"><label>Questions</label><select id="quiz-count"><option value="5">5</option><option value="10" selected>10</option><option value="15">15</option><option value="20">20</option><option value="50">50</option></select></div></div><div class="form-row" style="margin-bottom:16px"><div class="form-group"><label>Level</label><select id="quiz-level" onchange="updateQuizFolders()"><option value="all">All Levels</option></select></div><div class="form-group"><label>Folder</label><select id="quiz-folder"><option value="all">All Folders</option></select></div></div><button class="btn btn-primary btn-block" onclick="handleStartQuiz()" ${!state.quiz.type?'disabled':''}><i class="fas fa-play"></i> Start Quiz</button>`}</div>`; setTimeout(() => { updateQuizLevels(); updateQuizFolders(); }, 0); }
+function renderQuiz() { const el = document.getElementById('view-quiz'); if(state.quiz.active) { renderQuizActive(el); return; } const langs = getActiveLangs(); const total = state.vocabulary.length + state.grammar.length; const availableTypes = QUIZ_TYPES.filter(t=>{ if(t.id==='grammar') return state.grammar.length>0; if(!t.langOnly) return true; return state.vocabulary.some(v=>v.lang===t.langOnly); }); el.innerHTML = `<div class="quiz-setup"><h1>Quiz Time</h1><p class="sub">Test your knowledge</p>${total < 1 ? `<div class="card" style="text-align:center;padding:20px;margin-bottom:20px"><p style="font-size:14px;color:var(--text-1)">Add a word or grammar point to start quizzing.</p></div>` : `<div class="quiz-type-grid">${availableTypes.map(t=>`<div class="quiz-type-card ${state.quiz.type===t.id?'selected':''}" onclick="selectQuizType('${t.id}')"><i class="fas ${t.icon}"></i><div class="qt-name">${t.name}</div><div class="qt-desc">${t.desc}</div></div>`).join('')}</div><div class="form-row" style="margin-bottom:10px"><div class="form-group"><label>Language</label><select id="quiz-lang" onchange="state.quiz.lang=this.value;updateQuizLevels();updateQuizFolders()">${langs.map(l=>`<option value="${l}" ${l===state.filter.lang?'selected':''}>${langLabel(l)}</option>`).join('')}</select></div><div class="form-group"><label>Questions</label><select id="quiz-count"><option value="5">5</option><option value="10" selected>10</option><option value="15">15</option><option value="20">20</option><option value="50">50</option></select></div></div><div class="form-row" style="margin-bottom:16px"><div class="form-group"><label>Level</label><select id="quiz-level" onchange="updateQuizFolders()"><option value="all">All Levels</option></select></div><div class="form-group"><label>Folder</label><select id="quiz-folder"><option value="all">All Folders</option></select></div></div><button class="btn btn-primary btn-block" onclick="handleStartQuiz()" ${!state.quiz.type?'disabled':''}><i class="fas fa-play"></i> Start Quiz</button>`}</div>`; setTimeout(() => { updateQuizLevels(); updateQuizFolders(); }, 0); }
 function selectQuizType(type) { state.quiz.type = type; renderQuiz(); }
 function updateQuizLevels() { const lang = (document.getElementById('quiz-lang')||{}).value || state.filter.lang; const sel = document.getElementById('quiz-level'); if (!sel) return; const levels = getLevelsForLang(lang); sel.innerHTML = '<option value="all">All Levels</option>' + levels.map(lv => '<option value="' + esc(lv) + '">' + esc(lv) + '</option>').join('') + '<option value="__none">No Level</option>'; }
-function updateQuizFolders() { const lang = (document.getElementById('quiz-lang')||{}).value || state.filter.lang; const level = (document.getElementById('quiz-level')||{}).value || 'all'; const sel = document.getElementById('quiz-folder'); if (!sel) return; let pool = state.vocabulary.filter(v => v.lang === lang); if (level !== 'all') { if (level === '__none') pool = pool.filter(v => !v.level); else pool = pool.filter(v => v.level === level); } const catSet = new Set(); pool.forEach(v => { if (v.category) catSet.add(v.category); }); const cats = getUsedCategories(lang, 'vocab').filter(c => catSet.has(c)); sel.innerHTML = '<option value="all">All Folders</option>' + cats.map(c => '<option value="' + esc(c) + '">' + esc(c) + '</option>').join(''); }
+function updateQuizFolders() { const lang = (document.getElementById('quiz-lang')||{}).value || state.filter.lang; const level = (document.getElementById('quiz-level')||{}).value || 'all'; const sel = document.getElementById('quiz-folder'); if (!sel) return; let pool = (state.quiz.type==='grammar' ? state.grammar : state.vocabulary).filter(v => v.lang === lang); if (level !== 'all') { if (level === '__none') pool = pool.filter(v => !v.level); else pool = pool.filter(v => v.level === level); } const catSet = new Set(); pool.forEach(v => { if (v.category) catSet.add(v.category); }); const cats = getUsedCategories(lang, state.quiz.type==='grammar' ? 'grammar' : 'vocab').filter(c => catSet.has(c)); sel.innerHTML = '<option value="all">All Folders</option>' + cats.map(c => '<option value="' + esc(c) + '">' + esc(c) + '</option>').join(''); }
 function handleStartQuiz() { const count = parseInt(document.getElementById('quiz-count').value) || 10; const lang = (document.getElementById('quiz-lang')||{}).value || 'all'; const level = (document.getElementById('quiz-level')||{}).value || 'all'; const folder = (document.getElementById('quiz-folder')||{}).value || 'all'; startQuiz(state.quiz.type, lang, count, false, folder, level); }
 
+
 function startQuiz(type, lang, count, dueOnly, folder, level) {
-  let pool = [...state.vocabulary]; if(lang!=='all') pool = pool.filter(v=>v.lang===lang); if(level && level!=='all') { if(level==='__none') pool = pool.filter(v=>!v.level); else pool = pool.filter(v=>v.level===level); } if(folder && folder!=='all') pool = pool.filter(v=>v.category===folder);
-  if(type==='de-article') pool = pool.filter(v=>v.lang==='de' && v.article); if(type==='ja-reading') pool = pool.filter(v=>v.lang==='ja' && v.reading);
-  if(pool.length < (type==='flashcard'||type==='type-answer'||type==='type-word'||type==='ja-reading'?1:4)){ showToast('Not enough items','error'); return; }
-  const today = todayStr(); let selected;
-  if(type==='flashcard') { const scored = pool.map(v => { const reps = Number(v.repetitions) || 0; const ivl = Number(v.interval) || 0; const nr = v.nextReview || ''; if(!nr || reps === 0) return { v, score: -1000 + ivl }; return { v, score: (new Date(nr) - new Date(today)) / 86400000 + ivl * 0.1 }; }); scored.sort((a,b) => a.score - b.score); if(dueOnly) { const dueItems = scored.filter(s => { const nr = s.v.nextReview || ''; return !nr || nr <= today; }); if(dueItems.length === 0){ showToast('Nothing due!','info'); return; } selected = dueItems.slice(0, count).map(s => s.v); } else { selected = scored.slice(0, count).map(s => s.v); } }
-  else if(dueOnly) { const due = pool.filter(v=>!v.nextReview||v.nextReview<=today); selected = shuffle(due).slice(0, count); if(selected.length===0){ showToast('Nothing due!','info'); return; } }
-  else { const due = pool.filter(v=>!v.nextReview||v.nextReview<=today); const notDue = pool.filter(v=>v.nextReview&&v.nextReview>today); selected = shuffle(due).slice(0,Math.min(Math.ceil(count*0.7),due.length)); selected.push(...shuffle(notDue).slice(0, count-selected.length)); if(selected.length < count) { const rest = pool.filter(p=>!selected.some(s=>s.id===p.id)); selected.push(...shuffle(rest).slice(0, count-selected.length)); } selected = shuffle(selected); }
-  state.quiz = { active:true, type, lang, items: selected.map(item => createQuestion(type, item, pool)), idx:0, results:[], flipped:false }; renderCurrentView();
+  type = type || 'flashcard';
+  const filterPool = arr => {
+    let pool = [...arr];
+    if (lang && lang!=='all') pool = pool.filter(v=>v.lang===lang);
+    if (level && level!=='all') { if(level==='__none') pool = pool.filter(v=>!v.level); else pool = pool.filter(v=>v.level===level); }
+    if (folder && folder!=='all') pool = pool.filter(v=>v.category===folder);
+    return pool;
+  };
+  const today = todayStr();
+  let selected = [], vocabPool = filterPool(state.vocabulary), grammarPool = filterPool(state.grammar);
+  if (type==='due-mixed') {
+    const dueV = vocabPool.filter(v=>!v.nextReview||v.nextReview<=today).map(item=>({item,itemType:'vocab'}));
+    const dueG = grammarPool.filter(g=>!g.nextReview||g.nextReview<=today).map(item=>({item,itemType:'grammar'}));
+    let mixed = [...dueV,...dueG];
+    if (!dueOnly && mixed.length===0) mixed = [...vocabPool.map(item=>({item,itemType:'vocab'})),...grammarPool.map(item=>({item,itemType:'grammar'}))];
+    mixed.sort((a,b)=>String(a.item.nextReview||'').localeCompare(String(b.item.nextReview||'')));
+    selected = mixed.slice(0,count);
+    if (selected.length===0) { showToast('Nothing due!','info'); return; }
+    state.quiz = { active:true, type, lang, items:selected.map(x=>createQuestion(x.itemType==='grammar'?'grammar':'flashcard', x.item, x.itemType==='grammar'?grammarPool:vocabPool)), idx:0, results:[], flipped:false };
+    renderCurrentView(); return;
+  }
+  let pool = type==='grammar' ? grammarPool : vocabPool;
+  if (type==='de-article') pool = pool.filter(v=>v.lang==='de' && v.article);
+  if (type==='es-article') pool = pool.filter(v=>v.lang==='es' && v.article);
+  if (type==='ja-reading') pool = pool.filter(v=>v.lang==='ja' && v.reading);
+  const minNeeded = ['flashcard','grammar','type-answer','type-word','ja-reading','de-article','es-article'].includes(type) ? 1 : 4;
+  if (pool.length < minNeeded) { showToast('Not enough items','error'); return; }
+  if (type==='flashcard' || type==='grammar') {
+    const scored = pool.map(v=>{ const reps=Number(v.repetitions)||0, ivl=Number(v.interval)||0, nr=v.nextReview||'';
+      const score = (!nr||reps===0) ? -1000+ivl : (new Date(nr)-new Date(today))/86400000 + ivl*0.1;
+      return {v,score}; }).sort((a,b)=>a.score-b.score);
+    const candidates = dueOnly ? scored.filter(s=>!s.v.nextReview||s.v.nextReview<=today) : scored;
+    if (candidates.length===0) { showToast('Nothing due!','info'); return; }
+    selected = candidates.slice(0,count).map(s=>s.v);
+  } else if (dueOnly) {
+    selected = shuffle(pool.filter(v=>!v.nextReview||v.nextReview<=today)).slice(0,count);
+    if (selected.length===0) { showToast('Nothing due!','info'); return; }
+  } else {
+    const due = pool.filter(v=>!v.nextReview||v.nextReview<=today);
+    const notDue = pool.filter(v=>v.nextReview&&v.nextReview>today);
+    selected = shuffle(due).slice(0,Math.min(Math.ceil(count*0.7),due.length));
+    selected.push(...shuffle(notDue).slice(0,count-selected.length));
+    if (selected.length<count) selected.push(...shuffle(pool.filter(x=>!selected.some(s=>s.id===x.id))).slice(0,count-selected.length));
+    selected = shuffle(selected);
+  }
+  state.quiz = { active:true, type, lang, items:selected.map(item=>createQuestion(type,item,pool)), idx:0, results:[], flipped:false };
+  renderCurrentView();
 }
 
+
 function createQuestion(type, item, pool) {
-  switch(type) { case 'mc-meaning': { const others = pool.filter(v=>v.id!==item.id); const opts = shuffle([item.meaning, ...shuffle(others).slice(0,3).map(v=>v.meaning)]); return {type:'mc', item, question:item.word, questionSub:item.reading||'', prompt:'What does this mean?', options:opts, answer:item.meaning}; }
-  case 'mc-word': { const others = pool.filter(v=>v.id!==item.id); const opts = shuffle([item.word, ...shuffle(others).slice(0,3).map(v=>v.word)]); return {type:'mc', item, question:item.meaning, questionSub:'', prompt:'Which word?', options:opts, answer:item.word}; }
-  case 'type-answer': return {type:'type', item, question:item.word, questionSub:item.reading||'', prompt:'Type the meaning', answer:item.meaning};
-  case 'type-word': return {type:'type', item, question:item.meaning, questionSub:item.example||'', prompt:'Type the word', answer:item.word};
-  case 'de-article': return {type:'mc', item, question:item.word, questionSub:item.meaning, prompt:'Which article?', options:['der','die','das'], answer:item.article};
-  case 'ja-reading': return {type:'type', item, question:item.word, questionSub:item.meaning, prompt:'Type the reading', answer:item.reading};
-  case 'flashcard': default: return {type:'flashcard', item, front:item.word, frontSub:item.reading||'', back:item.meaning, backSub:item.example||''}; }
+  pool = pool || [];
+  switch(type) {
+    case 'grammar': return { type:'grammar-card', item, itemType:'grammar', front:grammarCloze(item), pattern:item.pattern, back:item.explanation, backSub:item.examples||'', answer:item.pattern };
+    case 'listening': { const others=pool.filter(v=>v.id!==item.id); const opts=shuffle([item.meaning,...shuffle(others).slice(0,3).map(v=>v.meaning)]);
+      return { type:'mc', item, itemType:'vocab', question:'🔊', questionSub:'', prompt:'聽一聽，係咩意思？', options:opts, answer:item.meaning, speakText:item.word }; }
+    case 'mc-meaning': { const others=pool.filter(v=>v.id!==item.id); const opts=shuffle([item.meaning,...shuffle(others).slice(0,3).map(v=>v.meaning)]);
+      return { type:'mc', item, itemType:'vocab', question:item.word, questionSub:item.reading||'', prompt:'What does this mean?', options:opts, answer:item.meaning, speakText:item.word }; }
+    case 'mc-word': { const others=pool.filter(v=>v.id!==item.id); const opts=shuffle([item.word,...shuffle(others).slice(0,3).map(v=>v.word)]);
+      return { type:'mc', item, itemType:'vocab', question:item.meaning, questionSub:'', prompt:'Which word?', options:opts, answer:item.word }; }
+    case 'type-answer': return { type:'type', item, itemType:'vocab', question:item.word, questionSub:item.reading||'', prompt:'Type the meaning', answer:item.meaning, speakText:item.word };
+    case 'type-word': return { type:'type', item, itemType:'vocab', question:item.meaning, questionSub:item.example||'', prompt:'Type the word', answer:item.word };
+    case 'de-article': return { type:'mc', item, itemType:'vocab', question:item.word, questionSub:item.meaning, prompt:'Which article?', options:['der','die','das'], answer:item.article, speakText:item.word };
+    case 'es-article': return { type:'mc', item, itemType:'vocab', question:item.word, questionSub:item.meaning, prompt:'el 定 la？', options:['el','la','los','las'], answer:item.article, speakText:item.word };
+    case 'ja-reading': return { type:'type', item, itemType:'vocab', question:item.word, questionSub:item.meaning, prompt:'Type the reading', answer:item.reading };
+    case 'flashcard': default: return { type:'flashcard', item, itemType:'vocab', front:item.word, frontSub:item.reading||'', back:item.meaning, backSub:item.example||'', speakText:item.word };
+  }
 }
 
 function renderQuizActive(el) { const q = state.quiz; if(q.idx >= q.items.length) { renderQuizResults(el); return; } const current = q.items[q.idx]; const progress = q.idx / q.items.length * 100; let body = '';
-  if(current.type === 'mc') { body = `<div class="quiz-card"><div class="prompt">${esc(current.prompt)}</div><div class="question">${esc(current.question)}</div>${current.questionSub?`<div class="question-sub">${esc(current.questionSub)}</div>`:''}</div><div class="quiz-options" id="quiz-opts">${current.options.map((o,i)=>`<button class="quiz-opt" onclick="answerMC(${i})">${esc(o)}</button>`).join('')}</div>`; }
-  else if(current.type === 'type') { body = `<div class="quiz-card"><div class="prompt">${esc(current.prompt)}</div><div class="question">${esc(current.question)}</div>${current.questionSub?`<div class="question-sub">${esc(current.questionSub)}</div>`:''}</div><div class="quiz-type-input"><form onsubmit="answerType(event)"><input id="type-input" autocomplete="off" placeholder="Your answer..." autofocus><button type="submit" class="btn btn-primary btn-block" style="margin-top:8px">Check</button></form></div><div id="type-feedback" style="display:none"></div>`; }
-  else if(current.type === 'flashcard') { const item = current.item; body = `<div class="swipe-hint"><span class="hint-left"><i class="fas fa-arrow-left"></i> Repeat</span><span class="hint-down"><i class="fas fa-arrow-down"></i> Familiar</span><span class="hint-right">Known <i class="fas fa-arrow-right"></i></span></div><div class="swipe-container" id="swipe-area"><div class="swipe-indicator ind-left" id="ind-left"><i class="fas fa-rotate-left"></i> Repeat</div><div class="swipe-indicator ind-down" id="ind-down"><i class="fas fa-brain"></i> Familiar</div><div class="swipe-indicator ind-right" id="ind-right"><i class="fas fa-check"></i> Known</div><div class="swipe-card" id="swipe-card"><div class="sc-word">${esc(item.word)}</div>${item.reading?`<div class="sc-reading">${esc(item.reading)}</div>`:''}<div class="sc-divider"></div><div class="sc-meaning">${esc(item.meaning)}</div>${item.example?`<div class="sc-example">${esc(item.example)}</div>`:''}</div></div><div class="fc-rating"><button class="btn btn-again" onclick="rateFlashcard(1)"><i class="fas fa-rotate-left"></i> Repeat</button><button class="btn btn-hard" onclick="rateFlashcard(3)"><i class="fas fa-brain"></i> Familiar</button><button class="btn btn-good" onclick="rateFlashcard(5)"><i class="fas fa-check"></i> Known</button></div>`; setTimeout(initSwipeCard, 50); }
+  if(current.type === 'mc') { body = `<div class="quiz-card"><div class="prompt">${esc(current.prompt)}</div><div class="${current.speakText&&current.question==='🔊'?'listen-big':'question'}">${esc(current.question)}</div>${current.questionSub?`<div class="question-sub">${esc(current.questionSub)}</div>`:''}${current.speakText?`<div style="text-align:center;margin-top:8px"><button type="button" class="speaker-btn" aria-label="朗讀" onclick="speakText(state.quiz.items[state.quiz.idx].speakText, state.quiz.items[state.quiz.idx].item.lang)"><i class="fas fa-volume-high"></i></button></div>`:''}</div><div class="quiz-options" id="quiz-opts">${current.options.map((o,i)=>`<button class="quiz-opt" onclick="answerMC(${i})">${esc(o)}</button>`).join('')}</div>`; if(current.question==='🔊') setTimeout(()=>speakText(current.speakText,current.item.lang),350); }
+  else if(current.type === 'grammar-card') { const item=current.item; body = `<div class="quiz-card"><div class="prompt">文法回想（唔好偷睇答案住）</div><div class="grammar-front">${esc(current.front)}</div>${q.flipped?`<div class="sc-divider"></div><div class="question" style="font-size:24px">${esc(current.pattern)}</div><div class="grammar-back">${esc(current.back)}${current.backSub?'\n\n'+esc(current.backSub):''}</div><div style="margin-top:8px">${speakerBtn(item.id,'grammar')}</div>`:`<button class="btn btn-primary btn-block" style="margin-top:16px" onclick="state.quiz.flipped=true;renderQuizActive(document.getElementById('view-quiz'))">顯示答案</button>`}</div>${q.flipped?`<div class="fc-rating"><button class="btn btn-again" onclick="rateFlashcard(1)"><i class="fas fa-rotate-left"></i> Again</button><button class="btn btn-hard" onclick="rateFlashcard(3)"><i class="fas fa-brain"></i> Familiar</button><button class="btn btn-good" onclick="rateFlashcard(5)"><i class="fas fa-check"></i> Known</button></div>`:''}`; }
+  else if(current.type === 'type') { body = `<div class="quiz-card"><div class="prompt">${esc(current.prompt)}</div><div class="question">${esc(current.question)}</div>${current.questionSub?`<div class="question-sub">${esc(current.questionSub)}</div>`:''}${current.speakText?`<div style="text-align:center;margin-top:8px"><button type="button" class="speaker-btn" aria-label="朗讀" onclick="speakText(state.quiz.items[state.quiz.idx].speakText, state.quiz.items[state.quiz.idx].item.lang)"><i class="fas fa-volume-high"></i></button></div>`:''}</div><div class="quiz-type-input"><form onsubmit="answerType(event)"><input id="type-input" autocomplete="off" placeholder="Your answer..." autofocus><button type="submit" class="btn btn-primary btn-block" style="margin-top:8px">Check</button></form></div><div id="type-feedback" style="display:none"></div>`; }
+  else if(current.type === 'flashcard') { const item = current.item; body = `<div class="swipe-hint"><span class="hint-left"><i class="fas fa-arrow-left"></i> Repeat</span><span class="hint-down"><i class="fas fa-arrow-down"></i> Familiar</span><span class="hint-right">Known <i class="fas fa-arrow-right"></i></span></div><div class="swipe-container" id="swipe-area"><div class="swipe-indicator ind-left" id="ind-left"><i class="fas fa-rotate-left"></i> Repeat</div><div class="swipe-indicator ind-down" id="ind-down"><i class="fas fa-brain"></i> Familiar</div><div class="swipe-indicator ind-right" id="ind-right"><i class="fas fa-check"></i> Known</div><div class="swipe-card" id="swipe-card"><div class="word-row" style="justify-content:center"><div class="sc-word">${esc(item.word)}</div>${speakerBtn(item.id,'vocab')}</div>${item.reading?`<div class="sc-reading">${esc(item.reading)}</div>`:''}<div class="sc-divider"></div><div class="sc-meaning">${esc(item.meaning)}</div>${item.example?`<div class="sc-example">${esc(item.example)}</div>`:''}</div></div><div class="fc-rating"><button class="btn btn-again" onclick="rateFlashcard(1)"><i class="fas fa-rotate-left"></i> Repeat</button><button class="btn btn-hard" onclick="rateFlashcard(3)"><i class="fas fa-brain"></i> Familiar</button><button class="btn btn-good" onclick="rateFlashcard(5)"><i class="fas fa-check"></i> Known</button></div>`; setTimeout(initSwipeCard, 50); }
   el.innerHTML = `<div class="quiz-active"><div class="quiz-progress"><button class="btn btn-ghost btn-sm" onclick="quitQuiz()"><i class="fas fa-xmark"></i></button><div class="bar"><div class="fill" style="width:${progress}%"></div></div><div class="count">${q.idx+1}/${q.items.length}</div></div>${body}</div>`;
   if(current.type==='type') setTimeout(()=>{const inp=document.getElementById('type-input');if(inp)inp.focus();},100);
 }
@@ -1597,28 +1773,153 @@ function initSwipeCard() { const card = document.getElementById('swipe-card'); i
   card._swipeCleanup = () => { document.removeEventListener('mousemove',onM); document.removeEventListener('mouseup',onE); };
 }
 
-function answerMC(idx) { const q = state.quiz; const current = q.items[q.idx]; const chosen = current.options[idx]; const correct = chosen === current.answer; const opts = document.querySelectorAll('#quiz-opts .quiz-opt'); opts.forEach((o,i)=>{ o.disabled = true; o.onclick = null; if(current.options[i]===current.answer) o.classList.add('correct'); if(i===idx && !correct) o.classList.add('wrong'); }); q.results.push({item:current.item, correct, chosen, answer:current.answer}); updateSRS(current.item, correct ? 4 : 1); if(correct){ setTimeout(()=>{ q.idx++; renderQuizActive(document.getElementById('view-quiz')); }, 600); } else { const nb = document.createElement('button'); nb.className = 'quiz-next-btn'; nb.innerHTML = 'Next <i class="fas fa-arrow-right"></i>'; nb.onclick = ()=>{ q.idx++; renderQuizActive(document.getElementById('view-quiz')); }; document.getElementById('quiz-opts').after(nb); } }
 
-function answerType(e) { e.preventDefault(); const q = state.quiz; const current = q.items[q.idx]; const input = document.getElementById('type-input').value.trim(); const correct = input.toLowerCase() === current.answer.toLowerCase(); const fb = document.getElementById('type-feedback'); fb.style.display = 'block'; if(correct) { fb.innerHTML = `<div class="card" style="background:var(--success-bg);border:1px solid var(--success);color:var(--success);text-align:center;padding:12px"><i class="fas fa-check-circle"></i> Correct!</div>`; } else { fb.innerHTML = `<div class="card" style="background:var(--error-bg);border:1px solid var(--error);color:var(--error);padding:12px"><i class="fas fa-times-circle"></i> Incorrect<br><span style="font-size:14px">Correct answer: <b>${esc(current.answer)}</b>${current.item.reading?` <span style="opacity:0.8;font-weight:400">(${esc(current.item.reading)})</span>`:''}</span></div>`; } document.getElementById('type-input').disabled = true; q.results.push({item:current.item, correct, chosen:input, answer:current.answer}); updateSRS(current.item, correct?4:1); if(correct){ setTimeout(()=>{ q.idx++; renderQuizActive(document.getElementById('view-quiz')); }, 800); } else { const nb = document.createElement('button'); nb.className = 'quiz-next-btn'; nb.innerHTML = 'Next <i class="fas fa-arrow-right"></i>'; nb.onclick = ()=>{ q.idx++; renderQuizActive(document.getElementById('view-quiz')); }; fb.after(nb); } }
+function answerMC(idx) {
+  const q=state.quiz, current=q.items[q.idx], chosen=current.options[idx], correct=chosen===current.answer;
+  const opts=document.querySelectorAll('#quiz-opts .quiz-opt');
+  opts.forEach((o,i)=>{ o.disabled=true; o.onclick=null;
+    if(current.options[i]===current.answer) o.classList.add('correct');
+    if(i===idx&&!correct) o.classList.add('wrong'); });
+  q.results.push({item:current.item,itemType:current.itemType||'vocab',correct,chosen,answer:current.answer});
+  updateSRS(current.item, correct?4:1, current.itemType);
+  if(correct){ setTimeout(()=>{q.idx++;q.flipped=false;renderQuizActive(document.getElementById('view-quiz'));},600); }
+  else { const nb=document.createElement('button'); nb.className='quiz-next-btn'; nb.innerHTML='Next <i class="fas fa-arrow-right"></i>';
+    nb.onclick=()=>{q.idx++;q.flipped=false;renderQuizActive(document.getElementById('view-quiz'));};
+    document.getElementById('quiz-opts').after(nb); }
+}
 
-function rateFlashcard(quality) { const oldCard = document.getElementById('swipe-card'); if (oldCard && oldCard._swipeCleanup) oldCard._swipeCleanup(); const q = state.quiz; const current = q.items[q.idx]; q.results.push({item:current.item, correct:quality>=3, quality}); updateSRS(current.item, quality); q.idx++; q.flipped = false; renderQuizActive(document.getElementById('view-quiz')); }
-function updateSRS(item, quality) { const result = sm2(quality, item); const vIdx = state.vocabulary.findIndex(v=>v.id===item.id); if(vIdx>=0) { Object.assign(state.vocabulary[vIdx], result); saveVocab(); syncManager.push(() => api.update('Vocabulary', item.id, {...state.vocabulary[vIdx]}), 'update SRS'); } }
+
+function answerType(e) {
+  e.preventDefault();
+  const q=state.quiz, current=q.items[q.idx];
+  const input=document.getElementById('type-input').value.trim();
+  const correct=answersMatch(input,current.answer);
+  const fb=document.getElementById('type-feedback'); fb.style.display='block';
+  if(correct){ fb.innerHTML=`<div class="card" style="background:var(--success-bg);border:1px solid var(--success);color:var(--success);text-align:center;padding:12px"><i class="fas fa-check-circle"></i> Correct!</div>`; }
+  else { fb.innerHTML=`<div class="card" style="background:var(--error-bg);border:1px solid var(--error);color:var(--error);padding:12px"><i class="fas fa-times-circle"></i> Incorrect<br><span style="font-size:14px">Correct answer: <b>${esc(current.answer)}</b>${current.item.reading?` <span style="opacity:0.8;font-weight:400">(${esc(current.item.reading)})</span>`:''}</span><br><button type="button" class="btn btn-secondary btn-sm" id="override-btn" style="margin-top:10px" onclick="overrideTypedAnswer()">我其實答啱</button></div>`; }
+  document.getElementById('type-input').disabled=true;
+  const snapshot=updateSRS(current.item, correct?4:1, current.itemType);
+  q.results.push({item:current.item,itemType:current.itemType||'vocab',correct,chosen:input,answer:current.answer,snapshot});
+  if(correct){ setTimeout(()=>{q.idx++;q.flipped=false;renderQuizActive(document.getElementById('view-quiz'));},800); }
+  else { const nb=document.createElement('button'); nb.className='quiz-next-btn'; nb.innerHTML='Next <i class="fas fa-arrow-right"></i>';
+    nb.onclick=()=>{q.idx++;q.flipped=false;renderQuizActive(document.getElementById('view-quiz'));}; fb.after(nb); }
+}
+function overrideTypedAnswer() {
+  const q=state.quiz, result=q.results[q.results.length-1];
+  if(!result || result.correct || !result.snapshot) return;
+  restoreSRSSnapshot(result.snapshot);
+  result.correct=true; result.overridden=true;
+  result.snapshot=updateSRS(result.item,4,result.itemType);
+  const btn=document.getElementById('override-btn');
+  if(btn){ btn.disabled=true; btn.textContent='已改返做答啱 ✓'; }
+  const fb=document.getElementById('type-feedback');
+  if(fb) fb.firstElementChild.style.borderColor='var(--success)';
+  showToast('已修正：計答啱','success');
+}
+
+
+function rateFlashcard(quality) {
+  const oldCard=document.getElementById('swipe-card');
+  if(oldCard&&oldCard._swipeCleanup) oldCard._swipeCleanup();
+  const q=state.quiz, current=q.items[q.idx];
+  q.results.push({item:current.item,itemType:current.itemType||'vocab',correct:quality>=3,quality,
+    chosen:quality>=3?'':'Again', answer:current.answer||current.back||current.item.meaning||current.item.explanation||''});
+  updateSRS(current.item,quality,current.itemType);
+  q.idx++; q.flipped=false; renderQuizActive(document.getElementById('view-quiz'));
+}
+function updateSRS(item, quality, itemType) {
+  const isGrammar = itemType==='grammar' || (!itemType && item && item.pattern!==undefined && item.word===undefined);
+  const arr = isGrammar ? state.grammar : state.vocabulary;
+  const idx = arr.findIndex(v=>v.id===item.id);
+  const target = idx>=0 ? arr[idx] : item;
+  const snapshot = { itemType:isGrammar?'grammar':'vocab', id:item.id,
+    prev:{ repetitions:target.repetitions, interval:target.interval, easeFactor:target.easeFactor,
+      nextReview:target.nextReview, correctCount:target.correctCount||0, wrongCount:target.wrongCount||0,
+      lastReviewed:target.lastReviewed||'' },
+    stats:statsSnapshot() };
+  const result=sm2(quality,target);
+  Object.assign(target,result);
+  if(quality>=3) target.correctCount=(Number(target.correctCount)||0)+1;
+  else target.wrongCount=(Number(target.wrongCount)||0)+1;
+  target.lastReviewed=todayStr();
+  recordReview(quality>=3);
+  if(idx>=0){
+    if(isGrammar){ saveGrammar(); syncManager.push(()=>api.update('Grammar',item.id,{...state.grammar[idx]}),'update grammar SRS'); }
+    else { saveVocab(); syncManager.push(()=>api.update('Vocabulary',item.id,{...state.vocabulary[idx]}),'update SRS'); }
+  }
+  return snapshot;
+}
+function restoreSRSSnapshot(snapshot) {
+  if(!snapshot) return;
+  const arr = snapshot.itemType==='grammar' ? state.grammar : state.vocabulary;
+  const idx = arr.findIndex(v=>v.id===snapshot.id);
+  if(idx>=0){ Object.assign(arr[idx],snapshot.prev);
+    if(snapshot.itemType==='grammar') saveGrammar(); else saveVocab(); }
+  restoreStatsSnapshot(snapshot.stats);
+}
+
 function quitQuiz() { state.quiz = {active:false,type:state.quiz.type,lang:state.quiz.lang,items:[],idx:0,results:[],flipped:false}; renderQuiz(); }
 
-function renderQuizResults(el) { const q = state.quiz; const correct = q.results.filter(r=>r.correct).length; const total = q.results.length; const pct = total>0?Math.round(correct/total*100):0; const circ = 2*Math.PI*58; const offset = circ-(pct/100)*circ; const enc = pct===100?'Perfect! 🎉':pct>=80?'Great job! 💪':pct>=60?'Keep going! 📚':'Time to study! 📖'; const mistakes = q.results.filter(r=>!r.correct); el.innerHTML = `<div class="quiz-results"><div class="score-ring"><svg width="146" height="146"><circle cx="73" cy="73" r="58" fill="none" stroke="var(--border)" stroke-width="6"/><circle cx="73" cy="73" r="58" fill="none" stroke="var(--accent)" stroke-width="6" stroke-dasharray="${circ}" stroke-dashoffset="${offset}" stroke-linecap="round" style="transition:stroke-dashoffset 1s ease"/></svg><div class="score-pct">${pct}%</div><div class="score-label">${correct}/${total}</div></div><div class="encouragement">${enc}</div>${mistakes.length>0?`<div class="mistakes"><h3 style="font-size:16px;margin-bottom:8px">Review Mistakes</h3>${mistakes.map(m=>`<div class="mistake-item"><div><b>${esc(m.item.word)}</b></div><div style="flex:1"><span style="text-decoration:line-through;opacity:0.6">${esc(m.chosen||'')}</span> → <b>${esc(m.answer||m.item.meaning)}</b></div></div>`).join('')}</div>`:''}<div style="display:flex;gap:10px;margin-top:20px"><button class="btn btn-secondary" style="flex:1" onclick="quitQuiz()"><i class="fas fa-arrow-left"></i> Back</button><button class="btn btn-primary" style="flex:1" onclick="startQuiz(state.quiz.type,state.quiz.lang,${total},false)"><i class="fas fa-redo"></i> Again</button></div></div>`; }
+function renderQuizResults(el) { const q = state.quiz; const correct = q.results.filter(r=>r.correct).length; const total = q.results.length; const pct = total>0?Math.round(correct/total*100):0; const circ = 2*Math.PI*58; const offset = circ-(pct/100)*circ; const enc = pct===100?'Perfect! 🎉':pct>=80?'Great job! 💪':pct>=60?'Keep going! 📚':'Time to study! 📖'; const mistakes = q.results.filter(r=>!r.correct); el.innerHTML = `<div class="quiz-results"><div class="score-ring"><svg width="146" height="146"><circle cx="73" cy="73" r="58" fill="none" stroke="var(--border)" stroke-width="6"/><circle cx="73" cy="73" r="58" fill="none" stroke="var(--accent)" stroke-width="6" stroke-dasharray="${circ}" stroke-dashoffset="${offset}" stroke-linecap="round" style="transition:stroke-dashoffset 1s ease"/></svg><div class="score-pct">${pct}%</div><div class="score-label">${correct}/${total}</div></div><div class="encouragement">${enc}</div>${mistakes.length>0?`<div class="mistakes"><h3 style="font-size:16px;margin-bottom:8px">Review Mistakes</h3>${mistakes.map(m=>`<div class="mistake-item"><div><b>${esc(m.item.word||m.item.pattern||'')}</b></div><div style="flex:1"><span style="text-decoration:line-through;opacity:0.6">${esc(m.chosen||'')}</span> → <b>${esc(m.answer||m.item.meaning||m.item.explanation||'')}</b></div></div>`).join('')}</div>`:''}<div style="display:flex;gap:10px;margin-top:20px"><button class="btn btn-secondary" style="flex:1" onclick="quitQuiz()"><i class="fas fa-arrow-left"></i> Back</button><button class="btn btn-primary" style="flex:1" onclick="startQuiz(state.quiz.type,state.quiz.lang,${total},false)"><i class="fas fa-redo"></i> Again</button></div></div>`; }
 
 /* ============================================================
    SETTINGS
    ============================================================ */
-function renderSettings() { const el = document.getElementById('view-settings'); const langs = state.config.languages||[]; el.innerHTML = `<h2 style="margin-bottom:20px">Settings</h2><div class="settings-section"><h3><i class="fas fa-cloud"></i> Cloud Sync</h3><div style="display:flex;align-items:center;gap:10px;padding:12px;background:var(--success-bg);border:2px solid var(--success);border-radius:var(--radius-sm)"><i class="fas fa-circle-check" style="color:var(--success);font-size:18px"></i><div><b style="font-size:14px;color:var(--success)">Connected to Google Sheets</b><p style="font-size:12px;color:var(--text-1);margin-top:2px">Auto-sync enabled.</p></div></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn btn-secondary btn-sm" onclick="syncManager.pull().then(()=>renderSettings())"><i class="fas fa-cloud-arrow-down"></i> Pull</button><button class="btn btn-primary btn-sm" onclick="syncManager.pushAll().then(()=>renderSettings())"><i class="fas fa-cloud-arrow-up"></i> Sync & Clean</button></div></div><div class="settings-section"><h3><i class="fas fa-globe"></i> Languages</h3><div id="lang-list" style="margin-bottom:10px">${langs.map(l=>`<div style="display:flex;align-items:center;gap:8px;padding:6px 0"><span style="font-size:15px">${langLabel(l)}</span><button class="btn btn-ghost btn-sm" onclick="removeLang('${l}')" style="margin-left:auto;color:var(--error);font-size:12px"><i class="fas fa-times"></i></button></div>`).join('')}</div><button class="btn btn-secondary btn-sm" onclick="showAddLanguagePrompt()"><i class="fas fa-plus"></i> Add Language</button></div><div class="settings-section"><h3><i class="fas fa-download"></i> Data</h3><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-secondary btn-sm" onclick="exportData()"><i class="fas fa-download"></i> Export</button><button class="btn btn-secondary btn-sm" onclick="showImportPrompt()"><i class="fas fa-upload"></i> Import</button><button class="btn btn-danger btn-sm" onclick="clearAllData()"><i class="fas fa-trash"></i> Clear All</button></div></div>`; }
+function renderSettings() { const el = document.getElementById('view-settings'); const langs = state.config.languages||[]; el.innerHTML = `<h2 style="margin-bottom:20px">Settings</h2><div class="settings-section"><h3><i class="fas fa-cloud"></i> Cloud Sync</h3><div style="display:flex;align-items:center;gap:10px;padding:12px;background:var(--success-bg);border:2px solid var(--success);border-radius:var(--radius-sm)"><i class="fas fa-circle-check" style="color:var(--success);font-size:18px"></i><div><b style="font-size:14px;color:var(--success)">Connected to Google Sheets</b><p style="font-size:12px;color:var(--text-1);margin-top:2px">Auto-sync enabled.</p></div></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn btn-secondary btn-sm" onclick="syncManager.pull().then(()=>renderSettings())"><i class="fas fa-cloud-arrow-down"></i> Pull</button><button class="btn btn-primary btn-sm" onclick="syncManager.pushAll().then(()=>renderSettings())"><i class="fas fa-cloud-arrow-up"></i> Sync & Clean</button></div>
+    <div style="margin-top:16px"><label style="font-size:13px;font-weight:700">同步 Token（只存喺呢部裝置）</label>
+    <p style="font-size:12px;color:var(--text-1);margin:6px 0">設定之後，每次同步都會帶住 token。<b>但後台 Apps Script 必須同時驗證 token，先至有保護作用</b>；未加後台驗證之前，填咗都唔等於安全。Token 唔會匯出、唔會寫入 code。</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><input type="password" id="sync-token-input" autocomplete="off" placeholder="${getSyncToken()?'已設定（輸入新嘅可更換）':'輸入 token'}" style="flex:1;min-width:180px;padding:9px 12px;border:2px solid var(--border);border-radius:var(--radius-sm);background:var(--bg-0);color:var(--text-0);font-size:15px">
+    <button class="btn btn-primary btn-sm" onclick="saveSyncToken()">儲存 Token</button>
+    ${getSyncToken()?`<button class="btn btn-secondary btn-sm" onclick="clearSyncToken()">清除</button>`:''}</div></div></div><div class="settings-section"><h3><i class="fas fa-globe"></i> Languages</h3><div id="lang-list" style="margin-bottom:10px">${langs.map(l=>`<div style="display:flex;align-items:center;gap:8px;padding:6px 0"><span style="font-size:15px">${langLabel(l)}</span><button class="btn btn-ghost btn-sm" onclick="removeLang('${l}')" style="margin-left:auto;color:var(--error);font-size:12px"><i class="fas fa-times"></i></button></div>`).join('')}</div><button class="btn btn-secondary btn-sm" onclick="showAddLanguagePrompt()"><i class="fas fa-plus"></i> Add Language</button></div><div class="settings-section"><h3><i class="fas fa-download"></i> Data</h3><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-secondary btn-sm" onclick="exportData()"><i class="fas fa-download"></i> Export</button><button class="btn btn-secondary btn-sm" onclick="showImportPrompt()"><i class="fas fa-upload"></i> Import</button><button class="btn btn-danger btn-sm" onclick="clearAllData()"><i class="fas fa-trash"></i> Clear All</button></div></div><div class="version-marker">Language App ${APP_VERSION}</div>`; }
 
 function showAddLanguagePrompt() { const available = Object.keys(LANGS).filter(l=>!(state.config.languages||[]).includes(l)); showModal(`<h2>Add Language</h2><div class="form-group"><label>Select Language</label><select id="new-lang-select" onchange="document.getElementById('custom-lang-fields').style.display=this.value==='_custom'?'block':'none'">${available.map(l=>`<option value="${l}">${langLabel(l)}</option>`).join('')}<option value="_custom">✏️ Custom...</option></select></div><div id="custom-lang-fields" style="display:${available.length>0?'none':'block'}"><div class="form-group"><label>Code</label><input id="custom-lang-code" placeholder="e.g. yue"></div><div class="form-group"><label>Name</label><input id="custom-lang-name" placeholder="e.g. Cantonese"></div><div class="form-group"><label>Emoji</label><input id="custom-lang-emoji" placeholder="🇭🇰"></div></div><div class="modal-actions"><button class="btn btn-secondary" onclick="closeModal()">Cancel</button><button class="btn btn-primary" onclick="addLanguage()">Add</button></div>`); }
 function addLanguage() { const sel = document.getElementById('new-lang-select').value; let lang; if (sel === '_custom') { const code = (document.getElementById('custom-lang-code').value||'').trim().toLowerCase(); const name = (document.getElementById('custom-lang-name').value||'').trim(); const emoji = (document.getElementById('custom-lang-emoji').value||'').trim() || '🌐'; if (!code||!name) { showToast('Enter code and name','error'); return; } lang = code; if (!LANGS[lang]) LANGS[lang] = {emoji,name,label:name,fields:[],defaultLevels:[]}; if (!state.config.customLangs) state.config.customLangs = {}; state.config.customLangs[lang] = {emoji,name,label:name,fields:[],defaultLevels:[]}; } else { lang = sel; } if(!state.config.languages) state.config.languages = []; if(!state.config.languages.includes(lang)) state.config.languages.push(lang); saveConfig(); closeModal(); showToast(langLabel(lang)+' added','success'); renderCurrentView(); }
 function removeLang(lang) { state.config.languages = (state.config.languages||[]).filter(l=>l!==lang); if(state.filter.lang===lang) state.filter.lang = ''; saveConfig(); renderLangBar(); renderSettings(); }
-function exportData() { const data = {vocabulary:state.vocabulary,grammar:state.grammar,config:state.config,exportedAt:new Date().toISOString()}; const blob = new Blob([JSON.stringify(data,null,2)],{type:'application/json'}); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = 'lexivault-'+todayStr()+'.json'; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url); showToast('Exported','success'); }
+
+function saveSyncToken() {
+  const inp=document.getElementById('sync-token-input'); const val=inp?inp.value.trim():'';
+  if(!val){ showToast('請輸入 token','error'); return; }
+  storage.set('lv_sync_token',val); showToast('Token 已存喺呢部裝置','success'); renderSettings();
+}
+function clearSyncToken() { storage.set('lv_sync_token',''); showToast('Token 已清除','info'); renderSettings(); }
+function exportData() {
+  const config=Object.assign({},state.config);
+  delete config.syncToken; delete config.sheetsUrl; delete config.aiKey;
+  const data={vocabulary:state.vocabulary,grammar:state.grammar,config,stats:state.stats,exportedAt:new Date().toISOString(),appVersion:APP_VERSION};
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob); const a=document.createElement('a');
+  a.href=url; a.download='lexivault-'+todayStr()+'.json';
+  document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+  showToast('Exported','success');
+}
+
 function showImportPrompt() { showModal(`<h2>Import Data</h2><div class="form-group"><input type="file" id="import-file" accept=".json"></div><div class="modal-actions"><button class="btn btn-secondary" onclick="closeModal()">Cancel</button><button class="btn btn-primary" onclick="doImport()">Import</button></div>`); }
-function doImport() { const f = document.getElementById('import-file').files[0]; if(!f){ showToast('Select a file','error'); return; } const reader = new FileReader(); reader.onload = function(e) { try { const data = JSON.parse(e.target.result); if(data.vocabulary) { state.vocabulary = data.vocabulary.map(normalizeVocab); saveVocab(); } if(data.grammar) { state.grammar = data.grammar.map(normalizeGrammar); saveGrammar(); } if(data.config && data.config.languages) { state.config.languages = data.config.languages; saveConfig(); } closeModal(); showToast('Imported!','success'); renderCurrentView(); } catch(err) { showToast('Invalid file','error'); } }; reader.readAsText(f); }
-function clearAllData() { showConfirm('Clear ALL local data?', ()=>{ state.vocabulary=[]; state.grammar=[]; saveVocab(); saveGrammar(); showToast('Cleared','info'); renderCurrentView(); }); }
+
+function doImport() {
+  const f=document.getElementById('import-file').files[0];
+  if(!f){ showToast('Select a file','error'); return; }
+  const reader=new FileReader();
+  reader.onload=function(e){ try {
+    const data=JSON.parse(e.target.result);
+    if(data.vocabulary){ state.vocabulary=data.vocabulary.map(normalizeVocab); saveVocab(); }
+    if(data.grammar){ state.grammar=data.grammar.map(normalizeGrammar); saveGrammar(); }
+    if(data.config){
+      if(data.config.languages) state.config.languages=data.config.languages;
+      if(data.config.langCategories) state.config.langCategories=data.config.langCategories;
+      if(data.config.langLevels) state.config.langLevels=data.config.langLevels;
+      if(data.config.customLangs){ state.config.customLangs=data.config.customLangs;
+        Object.keys(data.config.customLangs).forEach(code=>{ if(!LANGS[code]) LANGS[code]=data.config.customLangs[code]; }); }
+      /* Never import a sync token / endpoint / AI key from a file. */
+      delete state.config.syncToken; state.config.sheetsUrl=HARDCODED_SHEETS_URL;
+      saveConfig();
+    }
+    if(data.stats && data.stats.days && typeof data.stats.days==='object'){ state.stats={days:data.stats.days}; saveStats(); }
+    closeModal(); showToast('Imported!','success'); renderCurrentView();
+  } catch(err){ showToast('Invalid file','error'); } };
+  reader.readAsText(f);
+}
+
+function clearAllData() { showConfirm('Clear ALL local data? (學習紀錄統計都會清除，同步 Token 會保留)', ()=>{ state.vocabulary=[]; state.grammar=[]; state.stats={days:{}}; saveVocab(); saveGrammar(); saveStats(); showToast('Cleared','info'); renderCurrentView(); }); }
 
 /* ============================================================
    DARK MODE
