@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>日文學習</title>
-<meta name="theme-color" content="#4f46e5">
+<meta name="theme-color" content="#fff7f0">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -13,73 +13,167 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon.svg">
 <style>
-:root{--indigo:#4f46e5;--indigo2:#6366f1;--pink:#ec4899;--bg:#f6f6fb;--card:#fff;--text:#1e1b2e;--muted:#6b6785;--line:#e6e4f2;--ok:#16a34a;--bad:#dc2626;--amber:#d97706}
+:root{
+  --cream:#fff7f0;--sakura:#ff8fab;--sakura-d:#f2618c;--sakura-soft:#ffe3ec;
+  --sky:#5ec8e6;--sky-d:#35a8cf;--sky-soft:#e0f4fb;--mint:#57cc99;--mint-d:#38a873;--mint-soft:#dcf5e9;
+  --sun:#ffc94d;--sun-d:#eaa81c;--ink:#4a3f55;--muted:#9a8fa8;--line:#f3e2d8;--card:#fff;
+  --ok:#38a873;--ok-bg:#dcf5e9;--bad:#e75480;--bad-bg:#ffe3ec;
+}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%}
-body{font-family:-apple-system,"PingFang HK","Noto Sans TC",sans-serif;background:var(--bg);color:var(--text);display:flex;flex-direction:column;height:100dvh}
-header{background:linear-gradient(120deg,var(--indigo),var(--pink));color:#fff;padding:calc(env(safe-area-inset-top) + 12px) 16px 12px;display:flex;align-items:center;gap:10px;flex:none}
-header h1{font-size:19px;margin:0;font-weight:700}
-header .ver{font-size:11px;background:rgba(255,255,255,.25);padding:2px 8px;border-radius:99px}
-header .spacer{flex:1}
-#netLabel{font-size:12px;background:rgba(255,255,255,.25);padding:3px 9px;border-radius:99px}
-main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:16px 14px 24px;max-width:720px;width:100%;margin:0 auto}
-nav{flex:none;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
-nav button{flex:1;background:none;border:none;padding:9px 0 7px;font-size:12px;color:var(--muted);cursor:pointer;font-family:inherit}
-nav button .ic{display:block;font-size:20px;line-height:1.2}
-nav button.on{color:var(--indigo);font-weight:700}
-.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}
+body{font-family:"Hiragino Maru Gothic ProN","PingFang HK","Noto Sans TC",-apple-system,sans-serif;
+  background:var(--cream);color:var(--ink);display:flex;flex-direction:column;height:100dvh;
+  background-image:radial-gradient(#ffd9e4 1.6px,transparent 1.7px),radial-gradient(#cdeef8 1.6px,transparent 1.7px);
+  background-size:34px 34px,34px 34px;background-position:0 0,17px 17px}
+header{flex:none;padding:calc(env(safe-area-inset-top) + 10px) 16px 8px;display:flex;align-items:center;gap:8px;max-width:720px;width:100%;margin:0 auto}
+header h1{font-size:19px;margin:0;font-weight:800;letter-spacing:.5px}
+header h1 .kana{color:var(--sakura-d)}
+.ver{font-size:11px;background:var(--sakura-soft);color:var(--sakura-d);padding:2px 8px;border-radius:99px;font-weight:700}
+.spacer{flex:1}
+.pill{display:inline-flex;align-items:center;gap:4px;background:var(--card);border:2px solid var(--line);
+  border-radius:99px;padding:3px 10px;font-size:13px;font-weight:800}
+.pill.xp{color:var(--sun-d)}.pill.streak{color:var(--sakura-d)}.pill.net{color:var(--sky-d);font-weight:700;font-size:11px}
+main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 14px 28px;max-width:720px;width:100%;margin:0 auto}
+nav{flex:none;display:flex;background:rgba(255,255,255,.94);border-top:2px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;background:none;border:none;padding:7px 0 6px;font-size:12px;color:var(--muted);cursor:pointer;font-family:inherit;font-weight:700}
+nav button .ic{display:flex;align-items:center;justify-content:center;height:26px;font-size:19px;font-weight:800}
+nav button.on{color:var(--sakura-d)}
+nav button.on .ic{color:var(--sakura-d)}
+.card{background:var(--card);border:2px solid var(--line);border-radius:22px;padding:16px;margin-bottom:12px;
+  box-shadow:0 4px 0 var(--line)}
 .card h2{margin:0 0 8px;font-size:16px}
 .muted{color:var(--muted);font-size:13px}
-.big{font-size:30px;font-weight:800;color:var(--indigo)}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.grid2 .card{margin-bottom:0}
-.bar{height:10px;background:var(--line);border-radius:99px;overflow:hidden;margin:8px 0}
-.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--indigo2),var(--pink));border-radius:99px}
-.btn{display:inline-block;background:var(--indigo);color:#fff;border:none;border-radius:12px;padding:11px 18px;font-size:15px;font-weight:600;cursor:pointer;font-family:inherit}
-.btn.pink{background:var(--pink)}
-.btn.ghost{background:#eef2ff;color:var(--indigo)}
-.btn:active{opacity:.8}
+.kv{font-size:14.5px;line-height:1.8}.kv b{color:var(--sakura-d)}
+.btn{display:inline-block;background:var(--sakura);color:#fff;border:none;border-radius:16px;padding:12px 20px;
+  font-size:15px;font-weight:800;cursor:pointer;font-family:inherit;box-shadow:0 4px 0 var(--sakura-d);
+  transition:transform .06s,box-shadow .06s}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--sakura-d)}
+.btn.sky{background:var(--sky);box-shadow:0 4px 0 var(--sky-d)}.btn.sky:active{box-shadow:0 1px 0 var(--sky-d)}
+.btn.mint{background:var(--mint);box-shadow:0 4px 0 var(--mint-d)}.btn.mint:active{box-shadow:0 1px 0 var(--mint-d)}
+.btn.ghost{background:var(--sky-soft);color:var(--sky-d);box-shadow:0 4px 0 #bde6f3}
+.btn.ghost:active{box-shadow:0 1px 0 #bde6f3}
 .btn:disabled{opacity:.45}
+.btn.wide{width:100%;padding:15px;font-size:16px;border-radius:18px}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-input[type=search],select{width:100%;padding:11px 13px;border:1px solid var(--line);border-radius:12px;font-size:15px;background:var(--card);font-family:inherit;margin-bottom:10px;color:var(--text)}
-.chip{display:inline-block;background:#eef2ff;color:var(--indigo);font-size:12px;padding:2px 9px;border-radius:99px;margin-right:5px}
-.chip.pink{background:#fdf2f8;color:var(--pink)}
-.chip.grey{background:#f1f0f7;color:var(--muted)}
-.lesson{display:flex;gap:12px;align-items:center;padding:12px 14px;background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:8px;cursor:pointer}
-.lesson .no{width:38px;height:38px;flex:none;border-radius:12px;background:#eef2ff;color:var(--indigo);display:flex;align-items:center;justify-content:center;font-weight:700}
-.lesson.done .no{background:var(--indigo);color:#fff}
-.lesson.next{border-color:var(--pink);box-shadow:0 0 0 1px var(--pink)}
-.lesson.next .no{background:var(--pink);color:#fff}
-.lesson .t{font-weight:600}
-.lesson .s{font-size:12px;color:var(--muted)}
-.word{font-size:21px;font-weight:700}
+.bar{height:16px;background:#f6e8de;border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--mint),#7fe0b2);border-radius:99px;transition:width .35s}
+input[type=search],select{width:100%;padding:12px 14px;border:2px solid var(--line);border-radius:16px;
+  font-size:15px;background:var(--card);font-family:inherit;margin-bottom:10px;color:var(--ink)}
+.chip{display:inline-block;background:var(--sky-soft);color:var(--sky-d);font-size:12px;padding:2px 9px;border-radius:99px;margin-right:5px;font-weight:700}
+.chip.pink{background:var(--sakura-soft);color:var(--sakura-d)}
+.chip.grey{background:#f4eef2;color:var(--muted)}
+.word{font-size:21px;font-weight:800}
 .reading{color:var(--muted);font-size:14px}
-.tone{background:#fdf2f8;color:var(--pink);font-weight:700;font-size:12px;padding:2px 8px;border-radius:99px}
-.speak{background:#eef2ff;border:none;width:38px;height:38px;border-radius:50%;font-size:17px;cursor:pointer;flex:none}
-.example{color:#3f3a5c;font-size:14px;background:#f8f7fd;border-radius:10px;padding:8px 11px;margin-top:8px;line-height:1.6}
-.vitem{padding:13px 14px;background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:8px}
-.flash{text-align:center;padding:34px 18px}
-.flash .word{font-size:42px}
-.flash .reading{font-size:18px;margin-top:6px}
-.srsBtns{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:14px}
-.srsBtns button{border:none;border-radius:13px;padding:14px 4px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit;color:#fff}
-.srsBtns .again{background:var(--bad)}.srsBtns .good{background:var(--indigo)}.srsBtns .easy{background:var(--ok)}
-.srsBtns small{display:block;font-weight:400;font-size:11px;opacity:.85;margin-top:2px}
-.opt{display:block;width:100%;text-align:left;background:var(--card);border:1.5px solid var(--line);border-radius:13px;padding:14px;font-size:16px;margin-bottom:9px;cursor:pointer;font-family:inherit;color:var(--text)}
-.opt.correct{border-color:var(--ok);background:#f0fdf4}
-.opt.wrong{border-color:var(--bad);background:#fef2f2}
-.phrase .jp{font-size:18px;font-weight:600;line-height:1.6}
-ul.notes{margin:6px 0;padding-left:20px;line-height:1.75;font-size:14.5px}
-h3.sec{font-size:15px;margin:18px 2px 10px;color:var(--indigo)}
+.tone{background:var(--sakura-soft);color:var(--sakura-d);font-weight:800;font-size:12px;padding:2px 8px;border-radius:99px}
+.speak{background:var(--sky-soft);border:none;width:40px;height:40px;border-radius:50%;cursor:pointer;flex:none;
+  display:inline-flex;align-items:center;justify-content:center;box-shadow:0 3px 0 #bde6f3}
+.speak:active{transform:translateY(2px);box-shadow:0 1px 0 #bde6f3}
+.speak svg{width:20px;height:20px;fill:var(--sky-d)}
+.example{color:#6b5b7a;font-size:15px;background:#fdf3ee;border-radius:14px;padding:9px 12px;margin-top:8px;line-height:1.65}
+.vitem{padding:13px 14px;background:var(--card);border:2px solid var(--line);border-radius:18px;margin-bottom:9px;box-shadow:0 3px 0 var(--line)}
+.phrase .jp{font-size:18px;font-weight:700;line-height:1.6}
+ul.notes{margin:6px 0;padding-left:20px;line-height:1.8;font-size:14.5px}
+h3.sec{font-size:15px;margin:18px 2px 10px;color:var(--sakura-d)}
 .empty{text-align:center;color:var(--muted);padding:36px 10px;line-height:1.7}
-.kv{font-size:14px;line-height:1.8}
-.kv b{color:var(--indigo)}
+.flash{text-align:center;padding:32px 18px}.flash .word{font-size:42px}
+.srsBtns{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:14px}
+.srsBtns button{border:none;border-radius:16px;padding:14px 4px;font-size:15px;font-weight:800;cursor:pointer;font-family:inherit;color:#fff}
+.srsBtns .again{background:var(--sakura);box-shadow:0 4px 0 var(--sakura-d)}
+.srsBtns .good{background:var(--sky);box-shadow:0 4px 0 var(--sky-d)}
+.srsBtns .easy{background:var(--mint);box-shadow:0 4px 0 var(--mint-d)}
+.srsBtns button:active{transform:translateY(3px);box-shadow:none}
+.srsBtns small{display:block;font-weight:400;font-size:11px;opacity:.9;margin-top:2px}
+/* ---- learning path ---- */
+.unitHead{margin:22px 2px 6px;background:linear-gradient(120deg,var(--sakura),#ffb3c6);color:#fff;
+  border-radius:20px;padding:13px 16px;box-shadow:0 4px 0 var(--sakura-d)}
+.unitHead.sky{background:linear-gradient(120deg,var(--sky),#8fd8f0);box-shadow:0 4px 0 var(--sky-d)}
+.unitHead.mint{background:linear-gradient(120deg,var(--mint),#8fe3bb);box-shadow:0 4px 0 var(--mint-d)}
+.unitHead .u{font-size:12px;font-weight:800;opacity:.9;letter-spacing:1px}
+.unitHead .t{font-size:17px;font-weight:800;margin-top:2px}
+.unitHead .s{font-size:12.5px;opacity:.95;margin-top:2px}
+.path{position:relative;padding:14px 0 4px}
+.path::before{content:"";position:absolute;left:50%;top:0;bottom:0;border-left:4px dotted #f6cdd9;transform:translateX(-2px)}
+.nodeRow{position:relative;display:flex;justify-content:center;margin:16px 0}
+.nodeWrap{display:flex;flex-direction:column;align-items:center;gap:5px;transition:transform .2s}
+.node{width:74px;height:74px;border-radius:50%;border:none;cursor:pointer;font-family:inherit;
+  font-size:27px;font-weight:800;color:#fff;display:flex;align-items:center;justify-content:center;position:relative}
+.node.done{background:var(--sun);box-shadow:0 6px 0 var(--sun-d)}
+.node.current{background:var(--sakura);box-shadow:0 6px 0 var(--sakura-d);animation:bob 1.6s ease-in-out infinite}
+.node.locked{background:#e8dde3;color:#b7a6b4;box-shadow:0 6px 0 #d5c6cf;cursor:default}
+.node.sky{background:var(--sky);box-shadow:0 6px 0 var(--sky-d)}
+.node.sky.current{background:var(--sky);box-shadow:0 6px 0 var(--sky-d)}
+.node:active:not(.locked){transform:translateY(4px)}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+.nodeLabel{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:3px 11px;
+  font-size:12.5px;font-weight:800;color:var(--ink);box-shadow:0 3px 0 var(--line);text-align:center;max-width:210px}
+.nodeLabel small{display:block;color:var(--muted);font-weight:700;font-size:11px}
+.startTag{position:absolute;top:-26px;left:50%;transform:translateX(-50%);background:#fff;color:var(--sakura-d);
+  border:2px solid var(--sakura-soft);font-size:12px;font-weight:800;border-radius:10px;padding:2px 10px;white-space:nowrap;
+  box-shadow:0 3px 0 var(--sakura-soft);animation:bob 1.6s ease-in-out infinite}
+.reviewBanner{display:flex;align-items:center;gap:12px;background:var(--sky-soft);border:2px solid #bde6f3;
+  border-radius:20px;padding:13px 15px;margin-bottom:6px;box-shadow:0 4px 0 #bde6f3;cursor:pointer}
+.reviewBanner .big{font-size:24px;font-weight:800;color:var(--sky-d)}
+/* ---- lesson session ---- */
+.sessTop{display:flex;align-items:center;gap:12px;margin:4px 0 16px}
+.quitBtn{background:none;border:none;font-size:22px;color:var(--muted);cursor:pointer;padding:2px 6px;font-family:inherit;font-weight:800}
+.sessTop .bar{flex:1}
+.qPrompt{font-size:19px;font-weight:800;line-height:1.55;margin:6px 2px 4px}
+.qSub{color:var(--muted);font-size:14px;line-height:1.7;margin:0 2px 12px}
+.opt{display:block;width:100%;text-align:left;background:var(--card);border:2px solid var(--line);border-radius:16px;
+  padding:15px;font-size:16.5px;margin-bottom:10px;cursor:pointer;font-family:inherit;color:var(--ink);
+  box-shadow:0 4px 0 var(--line);font-weight:700}
+.opt:active{transform:translateY(3px);box-shadow:0 1px 0 var(--line)}
+.opt.correct{border-color:var(--mint);background:var(--ok-bg);color:var(--mint-d);box-shadow:0 4px 0 var(--mint)}
+.opt.wrong{border-color:var(--sakura);background:var(--bad-bg);color:var(--sakura-d);box-shadow:0 4px 0 var(--sakura)}
+.opt:disabled{cursor:default}
+.introCard{text-align:center;padding:26px 18px}
+.introCard .jp{font-size:24px;font-weight:800;line-height:1.7}
+.introCard .jp mark{background:var(--sakura-soft);color:var(--sakura-d);border-radius:6px;padding:0 3px}
+.introCard .rd{color:var(--muted);margin-top:8px;font-size:15px}
+.introCard .zh{margin-top:10px;font-size:16px}
+.patternBox{background:var(--sky-soft);border-radius:14px;padding:11px 13px;font-size:14.5px;line-height:1.75;margin-top:14px;text-align:left}
+.patternBox b{color:var(--sky-d)}
+.buildArea{min-height:58px;border-bottom:3px dashed #f0d5c2;display:flex;flex-wrap:wrap;gap:8px;align-content:flex-start;padding:8px 2px;margin-bottom:18px}
+.tilePool{display:flex;flex-wrap:wrap;gap:9px;justify-content:center}
+.tile{background:var(--card);border:2px solid var(--line);border-radius:13px;padding:10px 15px;font-size:17px;
+  font-weight:700;cursor:pointer;font-family:inherit;color:var(--ink);box-shadow:0 4px 0 var(--line)}
+.tile:active{transform:translateY(3px);box-shadow:0 1px 0 var(--line)}
+.tile.used{opacity:.25;pointer-events:none}
+.tile.inAns{background:var(--sky-soft);border-color:#bde6f3;box-shadow:0 4px 0 #bde6f3}
+.matchGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.matchCol{display:flex;flex-direction:column;gap:10px}
+.mtile{background:var(--card);border:2px solid var(--line);border-radius:15px;padding:14px 8px;font-size:16px;
+  font-weight:700;cursor:pointer;font-family:inherit;color:var(--ink);box-shadow:0 4px 0 var(--line);text-align:center}
+.mtile.sel{border-color:var(--sky);background:var(--sky-soft);color:var(--sky-d)}
+.mtile.matched{border-color:var(--mint);background:var(--ok-bg);color:var(--mint-d);opacity:.75;pointer-events:none}
+.mtile.shake{animation:shake .35s;border-color:var(--sakura);background:var(--bad-bg)}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.feedback{position:sticky;bottom:0;margin:18px -14px -28px;padding:16px 16px calc(env(safe-area-inset-bottom) + 16px);
+  border-top:2px solid var(--line)}
+.feedback.ok{background:var(--ok-bg)}.feedback.bad{background:var(--bad-bg)}
+.feedback .ft{font-size:18px;font-weight:800;margin-bottom:4px}
+.feedback.ok .ft{color:var(--mint-d)}.feedback.bad .ft{color:var(--sakura-d)}
+.feedback .fx{font-size:14.5px;line-height:1.7;margin-bottom:12px}
+.doneWrap{text-align:center;padding:26px 10px;position:relative;overflow:hidden}
+.doneWrap .star{font-size:64px;color:var(--sun);line-height:1;animation:pop .6s ease}
+@keyframes pop{0%{transform:scale(.3) rotate(-14deg)}60%{transform:scale(1.25) rotate(6deg)}100%{transform:scale(1)}}
+.confetti{position:absolute;top:-10px;width:9px;height:14px;border-radius:3px;animation:fall 2.2s ease-in forwards}
+@keyframes fall{to{transform:translateY(420px) rotate(560deg);opacity:0}}
+.xpCard{display:inline-block;background:#fff3d6;border:2px solid var(--sun);color:var(--sun-d);
+  border-radius:16px;padding:10px 22px;font-weight:800;font-size:18px;margin:12px 0 20px;box-shadow:0 4px 0 var(--sun)}
+.statGrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.statGrid .card{margin-bottom:0;text-align:center}
+.statGrid .num{font-size:30px;font-weight:800;color:var(--sakura-d)}
+.statGrid .num.sky{color:var(--sky-d)}.statGrid .num.sun{color:var(--sun-d)}.statGrid .num.mint{color:var(--mint-d)}
 </style>
 </head>
 <body>
 <header>
-  <h1>🇯🇵 日文學習</h1><span class="ver">v1</span>
-  <span class="spacer"></span><span id="netLabel">同步中…</span>
+  <h1><span class="kana">あ</span> 日文學習</h1><span class="ver">v2</span>
+  <span class="spacer"></span>
+  <span class="pill streak" id="streakPill" title="連續日數">♥ 0</span>
+  <span class="pill xp" id="xpPill" title="XP">★ 0</span>
+  <span class="pill net" id="netLabel">同步中…</span>
 </header>
 <main id="main"></main>
 <nav id="tabs"></nav>
@@ -92,9 +186,13 @@ const store = {
   get(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
   set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
 };
+const shuffle = a => a.map(x => [Math.random(), x]).sort((p,q) => p[0]-q[0]).map(p => p[1]);
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const speakerSVG = '<svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg>';
+const speakBtn = (text, extra) => `<button class="speak" ${extra||''} onclick="speak('${esc(text).replace(/'/g,"\\'")}')" aria-label="發音">${speakerSVG}</button>`;
 
 let vocab = [], grammar = [], dataReady = false, usingCache = false;
-let tab = 'home';
+let tab = 'path';
 
 function speak(text){
   try{
@@ -123,27 +221,19 @@ async function loadData(){
     if (snap){ vocab = snap.vocab || []; grammar = snap.grammar || []; usingCache = true; }
   }
   dataReady = true;
-  $('#netLabel').textContent = usingCache ? '📴 離線快取' : '✅ 已同步';
-  render();
+  $('#netLabel').textContent = usingCache ? '離線快取' : '已同步';
+  renderHeader(); render();
 }
 
-/* ---------- local SRS ---------- */
+/* ---------- local SRS / progress / stats ---------- */
 const DAY = 86400000;
 function srs(){ return store.get('jp_srs', {}); }
 function dueList(){
   const s = srs(), now = Date.now();
-  const due = vocab.filter(v => s[v.id] && s[v.id].due <= now);
-  const fresh = vocab.filter(v => !s[v.id]);
-  return {due, fresh};
+  return {due: vocab.filter(v => s[v.id] && s[v.id].due <= now),
+          fresh: vocab.filter(v => !s[v.id])};
 }
-function grade(id, g){
-  const s = srs(), cur = s[id] || {interval:0, reps:0};
-  let iv;
-  if (g === 'again') iv = 0;
-  else if (g === 'good') iv = cur.interval ? Math.round(cur.interval * 2) : 1;
-  else iv = cur.interval ? Math.round(cur.interval * 3.5) : 4;
-  s[id] = {interval: iv, reps: (cur.reps || 0) + 1, due: Date.now() + (iv ? iv * DAY : 10 * 60000)};
-  store.set('jp_srs', s);
+function touchStreak(){
   const today = new Date().toDateString();
   const st = store.get('jp_stats', {date:'', count:0, streak:0, lastDate:''});
   if (st.date !== today){
@@ -151,66 +241,234 @@ function grade(id, g){
     st.streak = (st.lastDate === y) ? (st.streak || 0) + 1 : 1;
     st.date = today; st.count = 0;
   }
-  st.count++; st.lastDate = today;
+  st.lastDate = today;
   store.set('jp_stats', st);
+  return st;
+}
+function grade(id, g){
+  if (!id) return;
+  const s = srs(), cur = s[id] || {interval:0, reps:0};
+  let iv;
+  if (g === 'again') iv = 0;
+  else if (g === 'good') iv = cur.interval ? Math.round(cur.interval * 2) : 1;
+  else iv = cur.interval ? Math.round(cur.interval * 3.5) : 4;
+  s[id] = {interval: iv, reps: (cur.reps || 0) + 1, due: Date.now() + (iv ? iv * DAY : 10 * 60000)};
+  store.set('jp_srs', s);
+  const st = touchStreak(); st.count++; store.set('jp_stats', st);
 }
 function todayStats(){
   const st = store.get('jp_stats', {date:'', count:0, streak:0});
   const today = new Date().toDateString();
   return {count: st.date === today ? st.count : 0, streak: st.streak || 0};
 }
+function progress(){ return store.get('jp_progress', {done:{}, xp:0, lessons:0}); }
+function saveProgress(p){ store.set('jp_progress', p); renderHeader(); }
+function addXP(n){ const p = progress(); p.xp = (p.xp || 0) + n; saveProgress(p); }
+function renderHeader(){
+  $('#xpPill').textContent = '★ ' + (progress().xp || 0);
+  $('#streakPill').textContent = '♥ ' + todayStats().streak;
+}
 
-/* ---------- lessons data ---------- */
-const LESSONS = [
-[1,'「にする」決定'],[2,'「がする」感到、覺得'],[3,'「について」關於'],[4,'「によると」根據、依據'],
-[5,'「になる」變化'],[6,'「形容詞さ」程度'],[7,'形容詞變化'],[8,'「形容詞＋がる」他人感覺'],
-[9,'形容動詞變化'],[10,'「と」'],[11,'「ば」假定條件'],[12,'「たら」假定條件'],[13,'「なら」假定條件'],
-[14,'「（さ）せる」使役'],[15,'「（ら）れる」受身／可能'],[16,'「ていく」'],[17,'「てくる」'],
-[18,'「てみる」'],[19,'「てしまう」'],[20,'「ておく」'],[21,'「ず／ずに」不、沒～'],
-[22,'「そうだ」樣態'],[23,'「そうだ」傳聞'],[24,'「らしい」推量'],[25,'「ようだ」'],
-[26,'「みたいだ」'],[27,'そうだ・ようだ・らしい・みたいだ嘅差別'],[28,'授受動詞 あげる・くれる・もらう'],
-[29,'て形＋授受動詞'],[30,'「～でございます」'],[31,'「（よ）う」意志'],[32,'「ので」原因'],
-[33,'「のに」逆接'],[34,'複合動詞'],[35,'「おVになる／おVする」尊敬、謙讓'],[36,'「～方（かた）」做法'],
-[37,'「ために」目的、原因'],[38,'「つもり」打算'],[39,'「～なさい」命令'],[40,'「ことがある」'],
-[41,'「ことになる／ことにする／ことができる」'],[42,'「ところ・ばかり」'],[43,'「ようにする・ようになる」'],
-[44,'「ように言う」'],[45,'「てはいけない」禁止'],[46,'「ても・てもいい」許可'],[47,'「それで、そこで」'],
-[48,'「まで／までに」'],[49,'「も」副助詞'],[50,'「し」接續助詞'],[51,'「でも」副助詞'],
-[52,'「かい・だい・の・な」終助詞'],[53,'副詞系列（最終章）']
-];
-const DONE_UP_TO = 26, NEXT_LESSON = 27;
+/* ---------- lesson content (from v1 detail data) ---------- */
 const LESSON_DETAIL = {
-11:{conn:'動詞假定形＋ば／i形容詞ければ／名詞・な形容詞なら（ば）・であれば',
+11:{title:'「ば」假定條件', kana:'ば',
+    conn:'動詞假定形＋ば／i形容詞ければ／名詞・な形容詞なら（ば）・であれば',
     exp:'重點喺條件本身：「只要符合條件，後句就成立」。亦用於一般道理、必然結果、諺語同「～ばいい」。前句係自己動作時，後句通常唔直接用請求／命令（嗰啲用たら）。',
-    ex:['安ければ買います。','春になれば、桜が咲きます。']},
-12:{conn:'た形＋ら',
+    ex:[['安ければ買います。','やすければ かいます','平嘅話就買。'],['春になれば、桜が咲きます。','はるに なれば、さくらが さきます','到春天，櫻花就會開。']],
+    rule:{head:'ば 嘅字尾轉換', steps:[
+      ['動詞：ない形嘅「な」轉「ば」嗰行','食べ<b>ない</b> → 食べ<b>れば</b>','行く → 行<b>けば</b>、買う → 買<b>えば</b>'],
+      ['い形容詞：去い加ければ','安<b>い</b> → 安<b>ければ</b>','高い → 高ければ'],
+      ['名詞・な形容詞：＋なら（ば）／であれば','学生 → 学生<b>なら</b>','元気 → 元気<b>なら</b>']],
+      note:'記法：ば＝只要條件成立，後句就成立。自己做嘅動作＋請求，唔好用ば（用たら）。'},
+    drills:[
+      ['食べる','ば形係邊個？',['食べれば','食べたら','食べるば'],0,'食べる→食べない→食べれば，ない嘅な轉れ加ば。'],
+      ['行く','ば形係邊個？',['行くば','行けば','行きば'],1,'行く→行かない→行けば。'],
+      ['安い','ば形係邊個？',['安いば','安ければ','安くば'],1,'い形容詞去い加ければ：安い→安ければ。'],
+      ['買う','ば形係邊個？',['買えば','買えばば','買いば'],0,'買う→買わない→買えば。']],
+    cloze:[
+      ['___、買います。（平嘅話就買）',['安ければ','安いば','安くて'],0,'い形容詞ば形：安い→安ければ。'],
+      ['春に___、桜が咲きます。（到春天櫻花就開）',['なれば','なったらば','なるならば'],0,'なる→ならない→なれば。一般道理用ば。'],
+      ['時間が___、映画を見ましょう。（有時間嘅話睇戲啦）',['あれば','あるば','ありば'],0,'ある→ない→あれば，係例外要記：ある嘅ば形係あれば。']],
+    build:[
+      ['安ければ買います。',['安ければ','買います'],['安ければ','買います','高い']],
+      ['春になれば桜が咲きます。',['春に','なれば','桜が','咲きます'],['春に','なれば','桜が','咲きます','散ります']]]},
+12:{title:'「たら」假定條件', kana:'た',
+    conn:'た形＋ら',
     exp:'前件事發生或者完成之後先做後句；亦可表示已發生嘅單次事件「一做就發現」。日常具體假設通常最穩妥。',
-    ex:['家に帰ったら、私に電話してください。','食べ終わったら、お皿を洗ってください。']},
-13:{conn:'名詞／な形容詞＋なら；動詞／い形容詞普通形＋（の）なら',
+    ex:[['家に帰ったら、私に電話してください。','いえに かえったら、わたしに でんわして ください','返到屋企之後，打俾我啦。'],['食べ終わったら、お皿を洗ってください。','たべおわったら、おさらを あらって ください','食完之後，洗碟啦。']],
+    rule:{head:'たら 嘅字尾轉換', steps:[
+      ['動詞：た形＋ら','帰っ<b>た</b> → 帰っ<b>たら</b>','食べた → 食べたら'],
+      ['い形容詞：かった＋ら','安<b>かった</b> → 安<b>かったら</b>','高かったら'],
+      ['名詞・な形容詞：だった＋ら','学生<b>だった</b> → 学生<b>だったら</b>','元気だったら']],
+      note:'記法：たら＝等前件事發生／完成之後。自己動作＋請求命令，用たら最穩陣。'},
+    drills:[
+      ['帰る','たら形係邊個？',['帰るたら','帰ったら','帰りたら'],1,'帰るた形係帰った，加ら：帰ったら。'],
+      ['食べる','たら形係邊個？',['食べたら','食べるたら','食べいたら'],0,'食べる→食べた→食べたら。'],
+      ['安い','たら形係邊個？',['安いたら','安かったら','安ければら'],1,'い形容詞過去安かった，加ら。'],
+      ['行く','たら形係邊個？',['行いたら','行ったら','行くたら'],1,'行くた形係行った（例外），加ら：行ったら。']],
+    cloze:[
+      ['家に___、私に電話してください。（返到屋企打俾我）',['帰ったら','帰れば','帰るなら'],0,'自己返屋企之後先打電話，請求句用たら。'],
+      ['食べ___、お皿を洗ってください。（食完洗碟）',['終わったら','終われば','終わるなら'],0,'食完之後先洗，たら表示完成之後。'],
+      ['雨が___、家にいます。（落雨嘅話留喺屋企）',['降ったら','降ればら','降るたら'],0,'降る→降った→降ったら。']],
+    build:[
+      ['家に帰ったら電話してください。',['家に','帰ったら','電話して','ください'],['家に','帰ったら','電話して','ください','帰れば']],
+      ['食べ終わったらお皿を洗ってください。',['食べ終わったら','お皿を','洗って','ください'],['食べ終わったら','お皿を','洗って','ください','食べれば']]]},
+13:{title:'「なら」假定條件', kana:'な',
+    conn:'名詞／な形容詞＋なら；動詞／い形容詞普通形＋（の）なら',
     exp:'接住已知話題，喺事情發生之前提出建議或者結論。',
-    ex:['日本へ行くなら、秋がおすすめです。','食べるなら、手を洗ってください。']},
-21:{conn:'動詞未然形（接ない嘅位置）＋ず／ずに；例外：する→せず、来る→来ず（こず）',
-    exp:'ずに＝ないで：冇做 A 就做 B，前後同一件事、關係密切。ず＝なくて：因為冇 A 所以 B，或者並列兩件相對獨立嘅事。記憶法：冇做 A 就做 B 用ずに；因為冇 A 所以 B 用ず。',
-    ex:['朝ごはんを食べずに出かけました。','彼は何もせずに帰りました。','お金が足りず、買えませんでした。']},
-22:{conn:'動詞ます形去ます＋そうだ／i形容詞去い＋そうだ／な形容詞去だ＋そうだ；例外：ない→なさそうだ、いい→よさそうだ',
-    exp:'憑眼前外觀作即時判斷：「睇落好似」或者「就快～」。陷阱：かわいそう係「好可憐」，唔係「睇落可愛」。否定：そうにない／くなさそうだ／ではなさそうだ。そうな＋名詞、そうに＋動詞。',
-    ex:['雨が降りそうだ。','このケーキはおいしそうだ。','彼は自信がなさそうだ。']},
-23:{conn:'普通形＋そうだ（唔去尾）；禮貌形そうです',
-    exp:'轉述聽返嚟嘅資訊：「聽講」。可用によると交代來源。過去式放喺そう前面，そう本身唔變過去。口訣：去尾係自己睇，普通形係聽人講。',
-    ex:['明日は雨が降るそうだ。','先生は忙しいそうだ。','彼はもう家に帰ったそうだ。']},
-24:{conn:'普通形＋らしい；名詞／な形容詞去だ直接加らしい',
-    exp:'根據聽返嚟嘅資訊或者外來線索作客觀推測，「似乎、好似」，帶少少自己判斷。名詞＋らしい亦可表示典型特質（男らしい＝有男子氣概）。常用どうやら～らしい。',
-    ex:['明日は休みらしい。','どうやら昨夜雨が降ったらしい。','彼は男らしいです。']},
-25:{conn:'動詞普通形＋ようだ／i形容詞＋ようだ／な形容詞＋な＋ようだ／名詞＋の＋ようだ',
-    exp:'三個用法：推量（根據自己觀察到嘅跡象推測，肯定程度較高）、比喻（好似～一樣）、例示（好似～咁嘅）。變化：ような＋名詞、ように＋動詞／形容詞。',
-    ex:['道がぬれている。昨夜は雨が降ったようだ。','まるで夢のようだ。','香港のような大都市には、いろいろな人がいる。']},
-26:{conn:'普通形／名詞／な形容詞直接＋みたいだ（唔加の／な）',
-    exp:'意思同ようだ一樣（推量、比喻、例示），但偏口語；ようだ較正式／書面。變化：みたいな＋名詞、みたいに＋動詞／形容詞。否定同過去放前面：学生じゃないみたいだ。',
-    ex:['ケーキがなくなって、誰かが食べたみたいだ。','彼は学生みたいだ。','この部屋は氷みたいに冷たいです。']}
+    ex:[['日本へ行くなら、秋がおすすめです。','にほんへ いくなら、あきが おすすめです','去日本嘅話，秋天最推介。'],['食べるなら、手を洗ってください。','たべるなら、てを あらって ください','食之前，洗手啦。']],
+    rule:{head:'なら 嘅接續（唔使變字尾）', steps:[
+      ['名詞・な形容詞：直接＋なら','学生 → 学生<b>なら</b>','元気 → 元気なら'],
+      ['動詞・い形容詞：普通形＋なら','行く → 行く<b>なら</b>','安い → 安いなら'],
+      ['過去話題：た形＋なら','行った → 行った<b>なら</b>','買ったなら']],
+      note:'記法：なら＝接住話題，事前俾建議。食べるなら係食之前；食べ終わったら係食完之後。'},
+    drills:[
+      ['行く','なら點接？',['行くなら','行きなら','行けなら'],0,'動詞普通形直接加なら。'],
+      ['学生','なら點接？',['学生だなら','学生なら','学生のなら'],1,'名詞直接加なら，唔加だ。'],
+      ['安い','なら點接？',['安ければなら','安いなら','安くなら'],1,'い形容詞普通形直接加なら。'],
+      ['元気','なら點接？',['元気だなら','元気ななら','元気なら'],2,'な形容詞去だ直接加なら。']],
+    cloze:[
+      ['日本へ___、秋がおすすめです。（去日本嘅話推介秋天）',['行くなら','行ったら','行けば'],0,'接住「去日本」話題，事前建議用なら。'],
+      ['___、手を洗ってください。（食之前洗手）',['食べるなら','食べ終わったら','食べれば'],0,'食之前洗手，係事前，用なら。'],
+      ['___、この店がいいですよ。（買嘢嘅話呢間好）',['買うなら','買ったら','買えばば'],0,'買之前俾建議，用なら。']],
+    build:[
+      ['日本へ行くなら秋がおすすめです。',['日本へ','行くなら','秋が','おすすめです'],['日本へ','行くなら','秋が','おすすめです','行ったら']],
+      ['食べるなら手を洗ってください。',['食べるなら','手を','洗って','ください'],['食べるなら','手を','洗って','ください','食べたら']]]},
+21:{title:'「ず／ずに」不、沒～', kana:'ず',
+    conn:'動詞未然形（接ない嘅位置）＋ず／ずに；例外：する→せず、来る→来ず（こず）',
+    exp:'ずに＝ないで：冇做 A 就做 B，前後同一件事、關係密切。ず＝なくて：因為冇 A 所以 B，或者並列兩件相對獨立嘅事。',
+    ex:[['朝ごはんを食べずに出かけました。','あさごはんを たべずに でかけました','冇食早餐就出咗門。'],['彼は何もせずに帰りました。','かれは なにも せずに かえりました','佢乜都冇做就返咗去。']],
+    rule:{head:'ず／ずに 嘅字尾轉換', steps:[
+      ['動詞：ない形去ない加ず','食べ<b>ない</b> → 食べ<b>ず</b>（に）','持たない → 持たず'],
+      ['例外要記','する → <b>せず</b>','来る（くる）→ 来ず（こず）'],
+      ['兩個用法','ずに＝冇做 A 就做 B','ず＝因為冇 A 所以 B']],
+      note:'記法：冇做 A 就做 B 用ずに；因為冇 A 所以 B 用ず。'},
+    drills:[
+      ['食べる','ず形係邊個？',['食べず','食べるず','食べないず'],0,'食べない去ない加ず：食べず。'],
+      ['する','ず形係邊個？',['しず','せず','するず'],1,'する係例外：せず。'],
+      ['来る','ず形係邊個？',['きず','こず','くるず'],1,'来る係例外：来ず讀こず。'],
+      ['持つ','ず形係邊個？',['持ちず','持たず','持つず'],1,'持つ→持たない→持たず。']],
+    cloze:[
+      ['朝ごはんを___出かけました。（冇食早餐就出門）',['食べずに','食べず','食べないに'],0,'冇做 A 就做 B，用ずに。'],
+      ['彼は何も___帰りました。（乜都冇做就返去）',['せずに','しずに','しないに'],0,'する例外せず，冇做就走用ずに。'],
+      ['お金が___、買えませんでした。（因為唔夠錢買唔到）',['足りず','足りずに','足りないず'],0,'因為冇 A 所以 B，用ず（唔加に）。']],
+    build:[
+      ['朝ごはんを食べずに出かけました。',['朝ごはんを','食べずに','出かけました'],['朝ごはんを','食べずに','出かけました','食べないで']],
+      ['彼は何もせずに帰りました。',['彼は','何も','せずに','帰りました'],['彼は','何も','せずに','帰りました','しずに']]]},
+22:{title:'「そうだ」樣態', kana:'そ',
+    conn:'動詞ます形去ます＋そうだ／i形容詞去い＋そうだ／な形容詞去だ＋そうだ；例外：ない→なさそうだ、いい→よさそうだ',
+    exp:'憑眼前外觀作即時判斷：「睇落好似」或者「就快～」。陷阱：かわいそう係「好可憐」，唔係「睇落可愛」。',
+    ex:[['雨が降りそうだ。','あめが ふりそうだ','睇天色就快落雨。'],['このケーキはおいしそうだ。','この ケーキは おいしそうだ','呢件蛋糕睇落好好食。']],
+    rule:{head:'そうだ（樣態）去尾轉換', steps:[
+      ['動詞：ます形去ます＋そうだ','降り<b>ます</b> → 降り<b>そうだ</b>','泣きます → 泣きそうだ'],
+      ['い形容詞：去い＋そうだ','おいし<b>い</b> → おいし<b>そうだ</b>','楽しい → 楽しそうだ'],
+      ['な形容詞：去だ＋そうだ','元気<b>だ</b> → 元気<b>そうだ</b>','暇だ → 暇そうだ'],
+      ['例外要記','ない → <b>なさそうだ</b>','いい → <b>よさそうだ</b>']],
+      note:'記法：去尾＝自己睇到嘅樣。かわいそう係「好可憐」，唔係睇落可愛。'},
+    drills:[
+      ['降る','樣態そうだ點變？',['降るそうだ','降りそうだ','降ったそうだ'],1,'ます形去ます：降ります→降りそうだ，就快落。'],
+      ['おいしい','樣態そうだ點變？',['おいしいそうだ','おいしそうだ','おいしくそうだ'],1,'い形容詞去い：おいしそうだ。'],
+      ['元気だ','樣態そうだ點變？',['元気だそうだ','元気なそうだ','元気そうだ'],2,'な形容詞去だ：元気そうだ，睇落精神。'],
+      ['ない','樣態そうだ點變？',['ないそうだ','なさそうだ','なくそうだ'],1,'ない係例外：なさそうだ。']],
+    cloze:[
+      ['雨が___。（睇天色就快落雨）',['降りそうだ','降るそうだ','降ったそうだ'],0,'自己睇天色，去尾用降りそうだ。'],
+      ['彼は忙し___。（佢睇落好忙）',['そうだ','いそうだ','くそうだ'],0,'忙しい去い加そうだ。'],
+      ['彼は自信が___。（佢睇落冇乜自信）',['なさそうだ','ないそうだ','なくそうだ'],0,'ない例外なさそうだ。']],
+    build:[
+      ['雨が降りそうだ。',['雨が','降りそうだ'],['雨が','降りそうだ','降るそうだ']],
+      ['このケーキはおいしそうだ。',['この','ケーキは','おいしそうだ'],['この','ケーキは','おいしそうだ','おいしいそうだ']]]},
+23:{title:'「そうだ」傳聞', kana:'聞',
+    conn:'普通形＋そうだ（唔去尾）；禮貌形そうです',
+    exp:'轉述聽返嚟嘅資訊：「聽講」。可用によると交代來源。過去式放喺そう前面，そう本身唔變過去。',
+    ex:[['明日は雨が降るそうだ。','あしたは あめが ふるそうだ','聽講聽日落雨。'],['彼はもう家に帰ったそうだ。','かれは もう いえに かえったそうだ','聽講佢已經返咗屋企。']],
+    rule:{head:'そうだ（傳聞）唔去尾', steps:[
+      ['動詞：普通形直接＋そうだ','降る → 降る<b>そうだ</b>','降った → 降ったそうだ'],
+      ['い形容詞：直接＋そうだ','忙しい → 忙しい<b>そうだ</b>','難しいそうだ'],
+      ['名詞・な形容詞：だ＋そうだ','元気<b>だ</b> → 元気<b>だそうだ</b>','先生だそうだ']],
+      note:'記法：去尾係自己睇（降りそうだ），普通形係聽人講（降るそうだ）。過去放前面：帰ったそうだ。'},
+    drills:[
+      ['降る','傳聞そうだ點變？',['降りそうだ','降るそうだ','降りだそうだ'],1,'傳聞唔去尾：降るそうだ＝聽講會落。'],
+      ['忙しい','傳聞そうだ點變？',['忙しそうだ','忙しいそうだ','忙しくそうだ'],1,'忙しいそうだ＝聽講忙；忙しそうだ係睇落忙。'],
+      ['元気だ','傳聞そうだ點變？',['元気そうだ','元気だそうだ','元気なそうだ'],1,'傳聞保留だ：元気だそうだ＝聽講精神。'],
+      ['帰った','傳聞そうだ點變？',['帰るそうだった','帰ったそうだ','帰りそうだった'],1,'過去放そう前面：帰ったそうだ。']],
+    cloze:[
+      ['天気予報によると、明日は雨が___。（天氣預報話聽日落雨）',['降るそうだ','降りそうだ','降りだそうだ'],0,'によると＋傳聞そうだ，普通形唔去尾。'],
+      ['先生は忙し___。（聽講老師好忙）',['いそうだ','そうだ','くそうだ'],0,'忙しいそうだ，保留い。'],
+      ['彼はもう家に帰っ___。（聽講佢已經返咗）',['たそうだ','るそうだった','りそうだ'],0,'帰ったそうだ，過去喺前面。']],
+    build:[
+      ['明日は雨が降るそうだ。',['明日は','雨が','降るそうだ'],['明日は','雨が','降るそうだ','降りそうだ']],
+      ['彼はもう家に帰ったそうだ。',['彼は','もう','家に','帰ったそうだ'],['彼は','もう','家に','帰ったそうだ','帰りそうだ']]]},
+24:{title:'「らしい」推量', kana:'ら',
+    conn:'普通形＋らしい；名詞／な形容詞去だ直接加らしい',
+    exp:'根據聽返嚟嘅資訊或者外來線索作客觀推測，「似乎、好似」，帶少少自己判斷。名詞＋らしい亦可表示典型特質（男らしい＝有男子氣概）。',
+    ex:[['明日は休みらしい。','あしたは やすみらしい','聽日似乎放假。'],['彼は男らしいです。','かれは おとこらしいです','佢好有男子氣概。']],
+    rule:{head:'らしい 嘅接續', steps:[
+      ['動詞・い形容詞：普通形＋らしい','辞める → 辞める<b>らしい</b>','難しい → 難しいらしい'],
+      ['名詞・な形容詞：去だ直接加','休み<b>だ</b> → 休み<b>らしい</b>','元気だ → 元気らしい'],
+      ['過去・否定放前面','学生だった → 学生だった<b>らしい</b>','学生ではないらしい']],
+      note:'記法：らしい前面唔加だ、唔加の／な。どうやら～らしい＝睇嚟似乎～。'},
+    drills:[
+      ['休みだ','らしい點接？',['休みだらしい','休みらしい','休みのらしい'],1,'名詞去だ直接加らしい。'],
+      ['元気だ','らしい點接？',['元気ならしい','元気だらしい','元気らしい'],2,'な形容詞去だ直接加らしい。'],
+      ['辞める','らしい點接？',['辞めるらしい','辞めらしい','辞めるだらしい'],0,'動詞普通形加らしい。'],
+      ['学生だ（過去）','らしい點接？',['学生らしいだった','学生だったらしい','学生だらしい'],1,'過去放前面：学生だったらしい。']],
+    cloze:[
+      ['明日は休み___。（聽日似乎放假）',['らしい','だらしい','のらしい'],0,'名詞直接加らしい，唔加だ。'],
+      ['どうやら昨夜雨が降っ___。（睇嚟尋晚落過雨）',['たらしい','るらしい','りらしい'],0,'已發生用た＋らしい：降ったらしい。'],
+      ['彼は男___です。（佢有男子氣概）',['らしい','だらしい','みたいだ'],0,'名詞＋らしい表示典型特質。']],
+    build:[
+      ['明日は休みらしい。',['明日は','休みらしい'],['明日は','休みらしい','休みだらしい']],
+      ['どうやら昨夜雨が降ったらしい。',['どうやら','昨夜','雨が','降ったらしい'],['どうやら','昨夜','雨が','降ったらしい','降るらしい']]]},
+25:{title:'「ようだ」', kana:'よ',
+    conn:'動詞普通形＋ようだ／i形容詞＋ようだ／な形容詞＋な＋ようだ／名詞＋の＋ようだ',
+    exp:'三個用法：推量（根據自己觀察到嘅跡象推測）、比喻（好似～一樣）、例示（好似～咁嘅）。',
+    ex:[['道がぬれている。昨夜は雨が降ったようだ。','みちが ぬれている。さくやは あめが ふったようだ','地下濕晒，尋晚應該落過雨。'],['まるで夢のようだ。','まるで ゆめのようだ','簡直好似發夢一樣。']],
+    rule:{head:'ようだ 要「の／な」做橋', steps:[
+      ['動詞・い形容詞：普通形＋ようだ','降った → 降った<b>ようだ</b>','難しい → 難しいようだ'],
+      ['な形容詞：＋な＋ようだ','元気<b>だ</b> → 元気<b>なようだ</b>','上手だ → 上手なようだ'],
+      ['名詞：＋の＋ようだ','夢 → 夢<b>のようだ</b>','病気 → 病気のようだ'],
+      ['變化','ような＋名詞','ように＋動詞／形容詞']],
+      note:'記法：ようだ要橋（の／な），らしい同みたいだ唔要橋。'},
+    drills:[
+      ['夢','ようだ點接？',['夢ようだ','夢のようだ','夢なようだ'],1,'名詞加の先加ようだ。'],
+      ['元気だ','ようだ點接？',['元気ようだ','元気だようだ','元気なようだ'],2,'な形容詞加な先加ようだ。'],
+      ['降った','ようだ點接？',['降ったようだ','降ったのようだ','降りようだ'],0,'動詞普通形直接加ようだ。'],
+      ['上手だ','ようだ點接？',['上手だようだ','上手なようだ','上手ようだ'],1,'上手係な形容詞：上手なようだ。']],
+    cloze:[
+      ['道がぬれている。昨夜は雨が降っ___。（地下濕，應該落過雨）',['たようだ','たらしいだ','りようだ'],0,'自己觀察跡象推測，用たようだ。'],
+      ['まるで夢___ようだ。（好似發夢）',['の','な',''],0,'名詞＋の＋ようだ。'],
+      ['香港___大都市には、いろいろな人がいる。（好似香港咁嘅大城市）',['のような','みたいだ','らしく'],0,'例示：名詞＋のような＋名詞。']],
+    build:[
+      ['まるで夢のようだ。',['まるで','夢の','ようだ'],['まるで','夢の','ようだ','夢みたいだ']],
+      ['香港のような大都市にはいろいろな人がいる。',['香港のような','大都市には','いろいろな','人がいる'],['香港のような','大都市には','いろいろな','人がいる','香港みたいだ']]]},
+26:{title:'「みたいだ」', kana:'み',
+    conn:'普通形／名詞／な形容詞直接＋みたいだ（唔加の／な）',
+    exp:'意思同ようだ一樣（推量、比喻、例示），但偏口語；ようだ較正式／書面。',
+    ex:[['ケーキがなくなって、誰かが食べたみたいだ。','ケーキが なくなって、だれかが たべたみたいだ','蛋糕唔見咗，好似有人食咗。'],['この部屋は氷みたいに冷たいです。','この へやは こおりみたいに つめたいです','呢間房凍到好似冰咁。']],
+    rule:{head:'みたいだ 唔要橋，直接黐', steps:[
+      ['名詞：直接＋みたいだ','夢 → 夢<b>みたいだ</b>','学生 → 学生みたいだ'],
+      ['な形容詞：直接＋みたいだ','元気<b>だ</b> → 元気<b>みたいだ</b>','上手だ → 上手みたいだ'],
+      ['動詞・い形容詞：普通形＋みたいだ','食べた → 食べた<b>みたいだ</b>','難しいみたいだ'],
+      ['變化','みたいな＋名詞','みたいに＋動詞／形容詞']],
+      note:'記法：みたいだ同らしい一樣唔要橋；ようだ先要の／な。みたいだ偏口語。'},
+    drills:[
+      ['夢','みたいだ點接？',['夢のみたいだ','夢みたいだ','夢なみたいだ'],1,'名詞直接加みたいだ，唔加の。'],
+      ['元気だ','みたいだ點接？',['元気なみたいだ','元気だみたいだ','元気みたいだ'],2,'な形容詞直接加みたいだ。'],
+      ['学生','みたいだ點接？',['学生がみたいだ','学生みたいだ','学生のみたいだ'],1,'学生みたいだ，唔加が、唔加の。'],
+      ['氷（修飾冷たい）','點講「好似冰咁凍」？',['氷みたいだ冷たい','氷みたいに冷たい','氷みたいな冷たい'],1,'修飾形容詞用みたいに。']],
+    cloze:[
+      ['ケーキがなくなって、誰かが食べ___。（好似有人食咗）',['たみたいだ','るみたいだ','てみたいだ'],0,'已發生用た＋みたいだ。'],
+      ['彼は学生___。（佢好似係學生）',['みたいだ','がみたいだ','のみたいだ'],0,'名詞直接加みたいだ。'],
+      ['この部屋は氷みたい___冷たいです。（凍到好似冰）',['に','だ','な'],0,'みたいに＋形容詞。']],
+    build:[
+      ['彼は学生みたいだ。',['彼は','学生みたいだ'],['彼は','学生みたいだ','学生がみたいだ']],
+      ['この部屋は氷みたいに冷たいです。',['この部屋は','氷みたいに','冷たいです'],['この部屋は','氷みたいに','冷たいです','寒いです']]]}
 };
+const GRAMMAR_NODES = [11,12,13,21,22,23,24,25,26];
 
 /* ---------- travel data ---------- */
 const TRAVEL = {
-  title:'Topic 1：讚岐烏冬店＋餐廳流程',
+  title:'讚岐烏冬店',
   phrases:[
     ['おすすめは何ですか。','おすすめは なんですか','有咩推介？'],
     ['釜玉うどんの中を一つください。ねぎ多めで。','かまたまうどんの ちゅうを ひとつ ください。ねぎ おおめで','唔該一碗中嘅釜玉烏冬，蔥多啲。'],
@@ -225,95 +483,444 @@ const TRAVEL = {
     '調整份量用「～めで」：多めで＝多啲、少なめで＝少啲，省略お願いします都得。',
     '温かい（あたたかい）係食物熱，暖かい（あたたかい）係天氣／間房暖，讀音一樣、漢字唔同。',
     '日本餐廳而家多數全店禁煙；埋單講お会計お願いします，唔收卡嘅店會寫現金のみ（只收現金）。'
-  ]
+  ],
+  rule:{head:'形容詞＋め（調整程度）', steps:[
+    ['い形容詞：去い加め','多<b>い</b> → 多<b>め</b>（おおめ）','少ない → 少なめ'],
+    ['慣用形要記','濃い → <b>濃いめ</b>','薄い → 薄め、甘い → 甘め'],
+    ['叫嘢食用「～めで」','ねぎ多めで＝蔥多啲','ご飯少なめで＝飯少啲']],
+    note:'め＝程度偏向嗰邊。で係「以呢個狀態」，省略お願いします都得。'},
+  drills:[
+    ['多い','め形係邊個？',['多め','多いめ','多くめ'],0,'多い去い加め：多め。'],
+    ['少ない','め形係邊個？',['少ないめ','少なめ','少くめ'],1,'少ない→少なめ。'],
+    ['早い','め形係邊個？',['早め','早いめ','早くめ'],0,'早い→早め，早啲。'],
+    ['濃い','め形係邊個？',['濃め','濃いめ','濃くめ'],1,'濃い係慣用形：濃いめ。']],
+  cloze:[
+    ['釜玉うどんの中を一つください。ねぎ___で。（蔥多啲）',['多め','多く','多い'],0,'ねぎ多めで，調整份量用め。'],
+    ['温かいお茶をください。「温かい」係指？',['食物熱','天氣暖','間房暖'],0,'温かい係食物飲品熱；暖かい先係天氣暖。'],
+    ['二人です。___でお願いします。（唔吸煙座位）',['禁煙席','喫煙席','禁煙だ'],0,'禁煙席（きんえんせき）＝唔吸煙座位。'],
+    ['___お願いします。カードで払えますか。（埋單）',['お会計','お金','お店'],0,'お会計お願いします＝唔該埋單。']],
+  build:[
+    ['釜玉うどんの中を一つください。',['釜玉うどんの','中を','一つ','ください'],['釜玉うどんの','中を','一つ','ください','並盛を']],
+    ['二人です。禁煙席でお願いします。',['二人です','禁煙席で','お願いします'],['二人です','禁煙席で','お願いします','喫煙席で']]]
 };
+
+/* ---------- optional AI question pack (questions.json, same folder) ---------- */
+let extraQuestions = [];
+async function loadQuestions(){
+  try{
+    const r = await fetch('questions.json', {cache:'no-cache'});
+    if (!r.ok) return;
+    const d = await r.json();
+    const items = Array.isArray(d) ? d : (d.questions || []);
+    extraQuestions = items.filter(q => q && q.prompt && Array.isArray(q.choices) && q.choices.length >= 2);
+  }catch(e){ /* 冇 questions.json 就照常玩 */ }
+}
+function extraFor(lesson){
+  return extraQuestions.filter(q => String(q.lesson) === String(lesson));
+}
+function extraToExercise(q){
+  if (q.type === 'build' && Array.isArray(q.tiles) && q.tiles.length){
+    return {type:'build', prompt:q.prompt, target:q.tiles, tiles:shuffle([...q.tiles, ...(q.distractors||[])]),
+      answerText:q.tiles.join(''), explain:q.explanation || '', speakText:q.tiles.join('')};
+  }
+  const opts = q.choices.map((c,i)=>({c, ok:i===q.answer}));
+  const sh = shuffle(opts);
+  return {type:'mc', prompt:q.prompt, sub:q.sub||'', opts:sh.map(o=>o.c),
+    answer:sh.findIndex(o=>o.ok), explain:q.explanation || '', speakText:q.speak || ''};
+}
+
+/* ---------- path nodes ---------- */
+function vocabCategories(){
+  const count = {};
+  vocab.forEach(v => { if (v.category) count[v.category] = (count[v.category]||0)+1; });
+  return Object.entries(count).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([c,n])=>({cat:c,n}));
+}
+function buildUnits(){
+  const done = progress().done || {};
+  const seq = [{id:'travel', kind:'travel', title:'讚岐烏冬店', sub:'旅行特別關 · 文化＋實用句', kana:'麺'}]
+    .concat(GRAMMAR_NODES.map(n => ({id:'g'+n, kind:'grammar', lesson:n,
+      title:'第'+n+'課 '+LESSON_DETAIL[n].title, sub:'文法溫習關', kana:LESSON_DETAIL[n].kana})));
+  let seenCurrent = false;
+  seq.forEach(nd => {
+    if (done[nd.id]) nd.state = 'done';
+    else if (!seenCurrent){ nd.state = 'current'; seenCurrent = true; }
+    else nd.state = 'locked';
+  });
+  const vseq = vocabCategories().map(({cat,n},i) => ({id:'v'+i, kind:'vocab', cat,
+    title:cat+' 生字關', sub:n+' 個生字 · 每次練 10 個', kana:'語'}));
+  let vCurrent = false;
+  vseq.forEach(nd => {
+    if (done[nd.id]) nd.state = 'done';
+    else if (!vCurrent){ nd.state = 'current'; vCurrent = true; }
+    else nd.state = 'locked';
+  });
+  return {seq, vseq};
+}
+const OFFSETS = [0,58,88,58,0,-58,-88,-58];
+function nodeHTML(nd, i, color){
+  const locked = nd.state === 'locked';
+  const glyph = nd.state === 'done' ? '✓' : locked ? '鍵' : nd.kana;
+  return `<div class="nodeRow"><div class="nodeWrap" style="transform:translateX(${OFFSETS[i%8]}px)">
+    <button class="node ${nd.state} ${color||''}" ${locked?'disabled':''} onclick="openNode('${nd.id}')" aria-label="${esc(nd.title)}">
+      ${nd.state==='current'?'<span class="startTag">開始</span>':''}${glyph}</button>
+    <div class="nodeLabel">${esc(nd.title)}<small>${esc(nd.sub)}${nd.state==='done'?' · 已完成，可重溫':locked?' · 未解鎖':''}</small></div>
+  </div></div>`;
+}
+
+/* ---------- exercise generators ---------- */
+function mcFromVocab(v, mode){
+  const pool = vocab.filter(x => x.id !== v.id && x.meaning && x.reading);
+  const others = shuffle(pool).slice(0,3);
+  if (mode === 'listening'){
+    const opts = shuffle([v, ...others]);
+    return {type:'mc', prompt:'聽發音，揀返啱嘅字', opts:opts.map(o=>o.word),
+      answer:opts.indexOf(v), speakText:v.reading||v.word, vocabId:v.id,
+      explain:`${v.word}（${v.reading||''}）＝${v.meaning||''}`};
+  }
+  const opts = shuffle([v, ...others]);
+  return {type:'mc', prompt:`「${v.word}」係咩意思？`, sub:(v.reading?('讀音：'+v.reading):'')+(v.tone!==''&&v.tone!=null?(' · 重音 '+v.tone):''),
+    opts:opts.map(o=>o.meaning), answer:opts.indexOf(v), speakText:v.reading||v.word, vocabId:v.id,
+    explain:`${v.word}（${v.reading||''}）＝${v.meaning||''}${v.example?'。例：'+v.example:''}`};
+}
+function chunkSentence(s){
+  const clean = String(s).replace(/[。！？\s]/g,'');
+  const parts = clean.split(/(?<=[はがをにへでとものからまでより])/).filter(Boolean);
+  return parts.length >= 2 && parts.length <= 6 ? parts : null;
+}
+function grammarExercises(no){
+  const d = LESSON_DETAIL[no];
+  const exs = [];
+  d.ex.forEach(([jp,rd,zh]) => exs.push({type:'intro', jp, rd, zh,
+    pattern:d.conn, speakText:jp}));
+  exs.push({type:'rule', rule:d.rule});
+  shuffle(d.drills).slice(0,3).forEach(([base,q,opts,ans,why]) => {
+    const o = opts.map((c,i)=>({c,ok:i===ans})); const sh = shuffle(o);
+    exs.push({type:'mc', prompt:`「${base}」${q}`, sub:'字尾轉換練習', opts:sh.map(x=>x.c),
+      answer:sh.findIndex(x=>x.ok), explain:why});
+  });
+  shuffle(d.cloze).slice(0,3).forEach(([prompt,opts,ans,why]) => {
+    const o = opts.map((c,i)=>({c,ok:i===ans})); const sh = shuffle(o);
+    exs.push({type:'mc', prompt, sub:'揀啱嘅填入空格', opts:sh.map(x=>x.c),
+      answer:sh.findIndex(x=>x.ok), explain:why});
+  });
+  d.build.forEach(([sentence,target,tiles]) => exs.push({type:'build',
+    prompt:'砌返成句：'+sentence.replace(/。$/,'')+'。', target, tiles:shuffle(tiles),
+    answerText:target.join(''), explain:'成句：'+sentence, speakText:sentence}));
+  extraFor(no).slice(0,2).forEach(q => exs.push(extraToExercise(q)));
+  const key = {11:'ば',12:'たら',13:'なら',21:'ず',22:'そう',23:'そう',24:'らしい',25:'よう',26:'みたい'}[no];
+  const gpool = grammar.filter(g => g.pattern && g.pattern.includes(key) && g.explanation);
+  if (gpool.length && grammar.length >= 4){
+    const g = pick(gpool);
+    const opts = shuffle([g, ...shuffle(grammar.filter(x=>x.id!==g.id)).slice(0,3)]);
+    exs.push({type:'mc', prompt:'邊個句型係呢個意思？', sub:g.explanation,
+      opts:opts.map(o=>o.pattern), answer:opts.indexOf(g), explain:g.pattern+'：'+g.explanation});
+  }
+  return exs;
+}
+function travelExercises(){
+  const exs = [{type:'culture', title:'烏冬店文化小卡', notes:TRAVEL.notes.slice(0,3)}];
+  TRAVEL.phrases.slice(0,2).forEach(([jp,rd,zh]) => exs.push({type:'intro', jp, rd, zh, speakText:jp}));
+  exs.push({type:'rule', rule:TRAVEL.rule});
+  shuffle(TRAVEL.drills).slice(0,2).forEach(([base,q,opts,ans,why]) => {
+    const o = opts.map((c,i)=>({c,ok:i===ans})); const sh = shuffle(o);
+    exs.push({type:'mc', prompt:`「${base}」${q}`, sub:'字尾轉換練習', opts:sh.map(x=>x.c),
+      answer:sh.findIndex(x=>x.ok), explain:why});
+  });
+  TRAVEL.cloze.forEach(([prompt,opts,ans,why]) => {
+    const o = opts.map((c,i)=>({c,ok:i===ans})); const sh = shuffle(o);
+    exs.push({type:'mc', prompt, sub:'旅行實戰', opts:sh.map(x=>x.c),
+      answer:sh.findIndex(x=>x.ok), explain:why});
+  });
+  TRAVEL.build.forEach(([sentence,target,tiles]) => exs.push({type:'build',
+    prompt:'砌返成句', target, tiles:shuffle(tiles), answerText:target.join(''),
+    explain:'成句：'+sentence, speakText:sentence}));
+  extraFor('travel').slice(0,2).forEach(q => exs.push(extraToExercise(q)));
+  return exs;
+}
+function vocabExercises(cat){
+  const words = shuffle(vocab.filter(v => v.category === cat && v.meaning)).slice(0,10);
+  const exs = [{type:'wordlist', title:cat+' 呢關嘅生字', words}];
+  words.slice(0,4).forEach(v => exs.push(mcFromVocab(v,'meaning')));
+  words.slice(4,7).forEach(v => exs.push(mcFromVocab(v,'listening')));
+  const pairs = words.slice(0,4);
+  if (pairs.length >= 3) exs.push({type:'match', prompt:'配對：詞語 ↔ 意思', pairs});
+  const withEx = words.find(v => v.example && chunkSentence(v.example));
+  if (withEx){
+    const chunks = chunkSentence(withEx.example);
+    exs.push({type:'build', prompt:'砌返例句（'+withEx.word+'）', target:chunks,
+      tiles:shuffle(chunks), answerText:chunks.join(''),
+      explain:'例句：'+withEx.example, speakText:withEx.example, vocabId:withEx.id});
+  } else if (words[7]) exs.push(mcFromVocab(words[7],'meaning'));
+  return exs;
+}
+function reviewExercises(){
+  const {due, fresh} = dueList();
+  const words = shuffle([...due, ...fresh]).slice(0,10);
+  return words.map((v,i) => mcFromVocab(v, i%3===2 ? 'listening' : 'meaning'));
+}
+function dailyExercises(){
+  return shuffle(extraQuestions).slice(0,10).map(extraToExercise);
+}
+
+/* ---------- session engine ---------- */
+let session = null;
+window.openNode = id => {
+  const {seq, vseq} = buildUnits();
+  const nd = [...seq, ...vseq].find(n => n.id === id);
+  if (!nd || nd.state === 'locked') return;
+  let exs, rule = null;
+  if (nd.kind === 'travel'){ exs = travelExercises(); rule = TRAVEL.rule; }
+  else if (nd.kind === 'grammar'){ exs = grammarExercises(nd.lesson); rule = LESSON_DETAIL[nd.lesson].rule; }
+  else exs = vocabExercises(nd.cat);
+  startSession(nd.id, nd.title, exs, rule);
+};
+window.openReview = () => startSession('review', '每日溫習', reviewExercises(), null);
+window.openDaily = () => startSession('daily', '每日新題', dailyExercises(), null);
+function startSession(nodeId, title, exs, rule){
+  if (!exs.length){ alert('暫時冇題目，同步咗資料再試。'); return; }
+  session = {nodeId, title, queue:exs, total:exs.length, i:0, correct:0, answered:0,
+    xp:0, feedback:null, rule, showRule:false, buildAns:[], matchSel:null, matched:{}, matchWrong:0};
+  tab = 'path'; render(); $('#main').scrollTop = 0;
+  maybeAutoSpeak();
+}
+function curEx(){ return session.queue[session.i]; }
+function maybeAutoSpeak(){
+  const ex = session && curEx();
+  if (ex && ex.type === 'mc' && ex.prompt.startsWith('聽發音') && ex.speakText)
+    setTimeout(() => speak(ex.speakText), 350);
+}
+window.quitSession = () => { session = null; render(); };
+window.toggleRule = () => { session.showRule = !session.showRule; render(); };
+function ruleHTML(rule){
+  return `<div class="card" style="border-color:#bde6f3;box-shadow:0 4px 0 #bde6f3">
+    <h2 style="color:var(--sky-d)">規則卡：${esc(rule.head)}</h2>
+    ${rule.steps.map(([label,main,sub]) => `
+      <div style="background:var(--sky-soft);border-radius:14px;padding:11px 13px;margin-bottom:9px">
+        <div style="font-weight:800;font-size:13px;color:var(--sky-d)">${esc(label)}</div>
+        <div style="font-size:17px;margin-top:3px">${main}</div>
+        <div class="muted" style="margin-top:2px">${esc(sub)}</div>
+      </div>`).join('')}
+    <div class="kv">${esc(rule.note)}</div></div>`;
+}
+function answerCurrent(ok, explain){
+  const ex = curEx();
+  session.answered++;
+  if (ok){ session.correct++; session.xp += 2; }
+  if (ex.vocabId && !ex.retried) grade(ex.vocabId, ok ? 'good' : 'again');
+  if (!ok && !ex.retried && ex.type !== 'intro' && ex.type !== 'rule' && ex.type !== 'culture' && ex.type !== 'wordlist'){
+    const retry = {...ex, retried:true};
+    if (retry.tiles) retry.tiles = shuffle(retry.tiles);
+    session.queue.push(retry); session.total++;
+  }
+  session.feedback = {ok, explain: explain || ex.explain || ''};
+  render();
+}
+window.pickMC = i => {
+  if (session.feedback) return;
+  const ex = curEx();
+  ex.picked = i;
+  answerCurrent(i === ex.answer);
+};
+window.tileTap = idx => {
+  if (session.feedback) return;
+  const ex = curEx();
+  if (session.buildAns.includes(idx)) session.buildAns = session.buildAns.filter(x => x !== idx);
+  else session.buildAns.push(idx);
+  render();
+};
+window.checkBuild = () => {
+  const ex = curEx();
+  const built = session.buildAns.map(i => ex.tiles[i]).join('');
+  answerCurrent(built === ex.target.join(''),
+    built === ex.target.join('') ? ex.explain : '正確係：'+ex.answerText+'。'+(ex.explain||''));
+};
+window.matchTap = (side, idx) => {
+  if (session.feedback) return;
+  const ex = curEx();
+  const sel = session.matchSel;
+  if (!sel || sel.side === side){ session.matchSel = {side, idx}; render(); return; }
+  const leftIdx = side === 'L' ? idx : sel.idx;
+  const rightIdx = side === 'R' ? idx : sel.idx;
+  session.matchSel = null;
+  if (ex.pairs[leftIdx].id === ex.matchOrder[rightIdx].id){
+    session.matched[leftIdx] = true;
+    grade(ex.pairs[leftIdx].id, 'good');
+    if (Object.keys(session.matched).length >= ex.pairs.length){
+      answerCurrent(session.matchWrong === 0, session.matchWrong === 0 ? '全部配啱，好勁！' : '配完啦，錯過嘅字會再溫。');
+      return;
+    }
+  } else {
+    session.matchWrong++;
+    session.shake = {side, idx};
+    grade(ex.pairs[leftIdx].id, 'again');
+    render();
+    setTimeout(() => { if (session){ session.shake = null; render(); } }, 400);
+    return;
+  }
+  render();
+};
+window.nextEx = () => {
+  session.feedback = null; session.buildAns = []; session.matchSel = null;
+  session.matched = {}; session.matchWrong = 0; session.showRule = false;
+  session.i++;
+  if (session.i >= session.queue.length) finishSession();
+  render(); $('#main').scrollTop = 0; maybeAutoSpeak();
+};
+function finishSession(){
+  session.finished = true;
+  session.xp += 10;
+  const p = progress();
+  p.xp = (p.xp || 0) + session.xp;
+  p.lessons = (p.lessons || 0) + 1;
+  if (session.nodeId !== 'review' && session.nodeId !== 'daily'){
+    p.done = p.done || {}; p.done[session.nodeId] = true;
+  }
+  saveProgress(p); touchStreak(); renderHeader();
+}
+function vSession(m){
+  const s = session;
+  if (s.finished){
+    const colors = ['#ff8fab','#5ec8e6','#ffc94d','#57cc99','#ffb3c6'];
+    const confetti = Array.from({length:26},(_,i) =>
+      `<span class="confetti" style="left:${(i*37)%100}%;background:${colors[i%5]};animation-delay:${(i%10)*0.12}s"></span>`).join('');
+    m.innerHTML = `<div class="doneWrap">${confetti}
+      <div class="star">★</div>
+      <h2 style="font-size:24px;margin:10px 0 4px">完成「${esc(s.title)}」！</h2>
+      <div class="muted">答啱 ${s.correct} / ${s.answered} 題</div>
+      <div><span class="xpCard">★ +${s.xp} XP</span></div>
+      <button class="btn wide" onclick="quitSession()">返去學習路徑</button>
+    </div>`;
+    return;
+  }
+  const ex = curEx();
+  const pct = Math.round(s.i / s.total * 100);
+  let body = '';
+  if (s.showRule && s.rule) body += ruleHTML(s.rule);
+  if (ex.type === 'intro'){
+    body += `<div class="qPrompt">先感受吓個句子</div>
+      <div class="card introCard">
+        <div class="jp">${esc(ex.jp)}</div>
+        <div class="rd">${esc(ex.rd||'')}</div>
+        <div class="zh">${esc(ex.zh||'')}</div>
+        <div style="margin-top:14px">${speakBtn(ex.speakText||ex.jp)}</div>
+        ${ex.pattern ? `<div class="patternBox"><b>句型</b>　${esc(ex.pattern)}</div>` : ''}
+      </div>`;
+  } else if (ex.type === 'culture'){
+    body += `<div class="qPrompt">${esc(ex.title)}</div>
+      <div class="card"><ul class="notes">${ex.notes.map(n=>`<li>${esc(n)}</li>`).join('')}</ul></div>`;
+  } else if (ex.type === 'wordlist'){
+    body += `<div class="qPrompt">${esc(ex.title)}</div>
+      ${ex.words.map(v => `<div class="vitem"><div class="row" style="justify-content:space-between">
+        <div><span class="word">${esc(v.word)}</span> <span class="reading">${esc(v.reading||'')}</span>
+        ${v.tone!==''&&v.tone!=null?`<span class="tone">重音 ${esc(v.tone)}</span>`:''}
+        <div class="kv">${esc(v.meaning||'')}</div></div>${speakBtn(v.reading||v.word)}</div></div>`).join('')}`;
+  } else if (ex.type === 'rule'){
+    body += `<div class="qPrompt">記住個轉換方法</div>` + ruleHTML(ex.rule);
+  } else if (ex.type === 'mc'){
+    body += `<div class="qPrompt">${esc(ex.prompt)}</div>
+      ${ex.sub ? `<div class="qSub">${esc(ex.sub)}</div>` : ''}
+      ${ex.speakText ? `<div style="margin-bottom:14px">${speakBtn(ex.speakText)}</div>` : ''}
+      ${ex.opts.map((o,i) => `<button class="opt ${s.feedback ? (i===ex.answer?'correct':i===ex.picked?'wrong':'') : ''}"
+        ${s.feedback?'disabled':''} onclick="pickMC(${i})">${esc(o)}</button>`).join('')}`;
+  } else if (ex.type === 'build'){
+    const used = new Set(s.buildAns);
+    body += `<div class="qPrompt">${esc(ex.prompt)}</div>
+      <div class="qSub">撳詞語砌成句，撳多次可以拎返出嚟</div>
+      <div class="buildArea">${s.buildAns.map(i =>
+        `<button class="tile inAns" onclick="tileTap(${i})">${esc(ex.tiles[i])}</button>`).join('') || '<span class="muted">（喺下面揀詞語）</span>'}</div>
+      <div class="tilePool">${ex.tiles.map((t,i) =>
+        `<button class="tile ${used.has(i)?'used':''}" onclick="tileTap(${i})">${esc(t)}</button>`).join('')}</div>`;
+  } else if (ex.type === 'match'){
+    if (!ex.matchOrder) ex.matchOrder = shuffle(ex.pairs);
+    const sel = s.matchSel;
+    body += `<div class="qPrompt">${esc(ex.prompt)}</div>
+      <div class="qSub">撳一個詞語，再撳佢嘅意思</div>
+      <div class="matchGrid">
+        <div class="matchCol">${ex.pairs.map((v,i) =>
+          `<button class="mtile ${s.matched[i]?'matched':''} ${sel&&sel.side==='L'&&sel.idx===i?'sel':''} ${s.shake&&s.shake.side==='L'&&s.shake.idx===i?'shake':''}"
+            onclick="matchTap('L',${i})">${esc(v.word)}</button>`).join('')}</div>
+        <div class="matchCol">${ex.matchOrder.map((v,i) =>
+          `<button class="mtile ${Object.keys(s.matched).some(k=>ex.pairs[k].id===v.id)?'matched':''} ${sel&&sel.side==='R'&&sel.idx===i?'sel':''} ${s.shake&&s.shake.side==='R'&&s.shake.idx===i?'shake':''}"
+            onclick="matchTap('R',${i})">${esc(v.meaning)}</button>`).join('')}</div>
+      </div>`;
+  }
+  const isInfo = ['intro','culture','wordlist','rule'].includes(ex.type);
+  let footer = '';
+  if (s.feedback){
+    footer = `<div class="feedback ${s.feedback.ok?'ok':'bad'}">
+      <div class="ft">${s.feedback.ok?'啱晒！':'差少少'}</div>
+      <div class="fx">${esc(s.feedback.explain)}</div>
+      <button class="btn wide ${s.feedback.ok?'mint':''}" onclick="nextEx()">繼續</button></div>`;
+  } else if (isInfo){
+    footer = `<div style="margin-top:16px"><button class="btn wide" onclick="nextEx()">明晒，繼續</button></div>`;
+  } else if (ex.type === 'build'){
+    footer = `<div style="margin-top:20px"><button class="btn wide mint" ${s.buildAns.length?'':'disabled'} onclick="checkBuild()">檢查</button></div>`;
+  }
+  m.innerHTML = `
+    <div class="sessTop">
+      <button class="quitBtn" onclick="quitSession()" aria-label="離開">✕</button>
+      <div class="bar"><i style="width:${pct}%"></i></div>
+      ${s.rule ? `<button class="btn ghost" style="padding:8px 14px" onclick="toggleRule()">規則</button>` : ''}
+    </div>
+    <div class="muted" style="margin-bottom:8px">${esc(s.title)} · 第 ${Math.min(s.i+1,s.total)} / ${s.total} 步</div>
+    ${body}${footer}`;
+}
+
 /* ---------- views ---------- */
-const TABS = [['home','🏠','主頁'],['courses','📚','課程'],['vocab','🃏','生字'],['grammar','🧩','文法'],['travel','🍜','旅行'],['quiz','✏️','測驗']];
+const TABS = [['path','路','路徑'],['vocab','語','生字'],['grammar','文','文法'],['travel','旅','旅行'],['me','我','我']];
 function renderTabs(){
   $('#tabs').innerHTML = TABS.map(([k,ic,label]) =>
     `<button class="${tab===k?'on':''}" onclick="go('${k}')"><span class="ic">${ic}</span>${label}</button>`).join('');
 }
-window.go = k => { tab = k; review = null; quiz = null; lessonOpen = null; render(); $('#main').scrollTop = 0; };
+window.go = k => { tab = k; review = null; session = null; render(); $('#main').scrollTop = 0; };
 function render(){
-  renderTabs();
+  renderTabs(); renderHeader();
   const m = $('#main');
   if (!dataReady){ m.innerHTML = '<div class="empty">同步緊生字同文法…<br>第一次開要等幾秒</div>'; return; }
-  ({home:vHome, courses:vCourses, vocab:vVocab, grammar:vGrammar, travel:vTravel, quiz:vQuiz}[tab] || vHome)(m);
+  if (session) return vSession(m);
+  ({path:vPath, vocab:vVocab, grammar:vGrammar, travel:vTravel, me:vMe}[tab] || vPath)(m);
 }
 
-function vHome(m){
-  const {due, fresh} = dueList();
-  const st = todayStats();
-  const pct = Math.round(DONE_UP_TO / 53 * 100);
+function vPath(m){
+  const {seq, vseq} = buildUnits();
+  const {due} = dueList();
+  const doneCount = seq.filter(n=>n.state==='done').length;
   m.innerHTML = `
-  <div class="grid2">
-    <div class="card"><div class="muted">到期溫習</div><div class="big">${due.length}</div>
-      <div class="muted">新字未學 ${fresh.length} 個</div></div>
-    <div class="card"><div class="muted">今日已溫</div><div class="big">${st.count}</div>
-      <div class="muted">連續 ${st.streak} 日 🔥</div></div>
-  </div>
-  <div style="height:12px"></div>
-  <div class="card"><h2>時雨之町 N4 進度</h2>
-    <div class="kv">已完成 <b>${DONE_UP_TO} / 53</b> 課（${pct}%），下一課係第 ${NEXT_LESSON} 課「そうだ・ようだ・らしい・みたいだ嘅差別」</div>
-    <div class="bar"><i style="width:${pct}%"></i></div>
-    <div class="row"><button class="btn" onclick="go('courses')">睇課程</button>
-    <button class="btn pink" onclick="startReview()">開始溫習生字</button></div>
-  </div>
-  <div class="card"><h2>🍜 旅行日文</h2>
-    <div class="kv">${esc(TRAVEL.title)}<br><span class="muted">高松之旅實用句，撳掣有發音</span></div>
-    <div style="height:10px"></div>
-    <button class="btn ghost" onclick="go('travel')">入去練習</button>
-  </div>
-  <div class="card"><h2>關於／設定</h2>
-    <div class="kv muted">
-      版本 v1。生字（${vocab.length} 個）同文法（${grammar.length} 項）由 Language App 後台同步，離線時用快取${usingCache ? '（而家用緊快取）' : ''}。<br>
-      溫習進度（SRS）暫時只存喺呢部機，唔會寫返後台，避免同 Language App 撞；第日先再諗同步。
+    ${due.length ? `<div class="reviewBanner" onclick="openReview()">
+      <div class="big">${due.length}</div>
+      <div style="flex:1"><b>每日溫習</b><div class="muted">${due.length} 個生字到期，溫咗先記得牢</div></div>
+      <button class="btn sky">開始</button></div>` : ''}
+    ${extraQuestions.length ? `<div class="reviewBanner" style="background:var(--sakura-soft);border-color:#ffc9d9;box-shadow:0 4px 0 #ffc9d9" onclick="openDaily()">
+      <div class="big" style="color:var(--sakura-d)">新</div>
+      <div style="flex:1"><b>每日新題</b><div class="muted">${extraQuestions.length} 條新題目，等你挑戰</div></div>
+      <button class="btn">開始</button></div>` : ''}
+    <div class="unitHead"><div class="u">單元 1 · 旅行＋文法溫習</div>
+      <div class="t">高松之旅 ＋ N4 文法</div>
+      <div class="s">完成 ${doneCount} / ${seq.length} 關 · 一關大約 5 分鐘</div></div>
+    <div class="path">${seq.map((nd,i)=>nodeHTML(nd,i)).join('')}
+      <div class="nodeRow"><div class="nodeWrap" style="transform:translateX(${OFFSETS[seq.length%8]}px)">
+        <button class="node locked" onclick="preview27()" aria-label="第27課預覽">27</button>
+        <div class="nodeLabel">第27課 そうだ・ようだ・らしい・みたいだ嘅差別<small>下一課 · 上堂學完先解鎖，撳入去睇預覽</small></div>
+      </div></div>
     </div>
-    <div style="height:10px"></div>
-    <button class="btn ghost" onclick="resync(this)">重新同步資料</button>
-  </div>`;
+    <div class="unitHead sky"><div class="u">單元 2 · 生字</div>
+      <div class="t">生字大冒險</div>
+      <div class="s">用你自己後台嘅生字，按分類逐關練</div></div>
+    <div class="path">${vseq.map((nd,i)=>nodeHTML(nd,i,'sky')).join('') || '<div class="empty">同步咗生字之後就會出現生字關</div>'}</div>`;
 }
-window.resync = async btn => { btn.disabled = true; btn.textContent = '同步中…'; await loadData(); };
-
-let lessonOpen = null;
-function vCourses(m){
-  if (lessonOpen){
-    const [no, title] = LESSONS.find(l => l[0] === lessonOpen);
-    const d = LESSON_DETAIL[no];
-    m.innerHTML = `
-      <button class="btn ghost" onclick="lessonOpen=null;render()">← 返回目錄</button>
-      <div style="height:12px"></div>
-      <div class="card"><h2>第 ${no} 課 ${esc(title)}</h2>
-      ${no <= DONE_UP_TO ? '<span class="chip">✅ 已學</span>' : no === NEXT_LESSON ? '<span class="chip pink">▶️ 下一課</span>' : '<span class="chip grey">未學</span>'}
-      ${d ? `<h3 class="sec">接續</h3><div class="kv">${esc(d.conn)}</div>
-             <h3 class="sec">重點</h3><div class="kv">${esc(d.exp)}</div>
-             <h3 class="sec">例句</h3>${d.ex.map(e => `<div class="example">${esc(e)} <button class="speak" style="width:30px;height:30px;font-size:14px;vertical-align:middle" onclick="speak('${esc(e)}')">🔊</button></div>`).join('')}`
-          : '<div class="kv muted" style="margin-top:10px">呢課暫時未有詳細筆記，上堂學完再補返入嚟。</div>'}
-      </div>`;
-    return;
-  }
-  m.innerHTML = `<div class="card"><h2>時雨之町 N4（共 53 課）</h2>
-    <div class="muted">已完成 1–${DONE_UP_TO} 課，第 ${NEXT_LESSON} 課係下一課。撳入去睇筆記。</div></div>` +
-    LESSONS.map(([no, title]) => `
-      <div class="lesson ${no<=DONE_UP_TO?'done':''} ${no===NEXT_LESSON?'next':''}" onclick="lessonOpen=${no};render();document.querySelector('main').scrollTop=0">
-        <div class="no">${no<=DONE_UP_TO?'✓':no}</div>
-        <div><div class="t">第 ${no} 課 ${esc(title)}</div>
-        <div class="s">${no<=DONE_UP_TO?'已學':no===NEXT_LESSON?'下一課':'未學'}${LESSON_DETAIL[no]?' · 有筆記':''}</div></div>
-      </div>`).join('');
-}
-window.lessonOpen = null;
-Object.defineProperty(window, 'lessonOpen', {get:()=>lessonOpen, set:v=>{lessonOpen=v;}});
+window.preview27 = () => {
+  alert('第27課預覽：そうだ・ようだ・らしい・みたいだ嘅差別\n\n' +
+    '降りそうだ＝自己睇，就快落\n降るそうだ＝聽人講會落\n降るらしい＝根據消息推測\n' +
+    '降ったようだ／みたいだ＝自己觀察跡象推測\n\n上堂學完呢課，呢關就會解鎖。');
+};
 
 let vocabQ = '', vocabCat = '';
 function vVocab(m){
   if (review) return vReview(m);
   const cats = [...new Set(vocab.map(v => v.category).filter(Boolean))].sort();
-  const list = vocab.filter(v =>
-    (!vocabCat || v.category === vocabCat) &&
-    (!vocabQ || (v.word + v.reading + v.meaning).toLowerCase().includes(vocabQ.toLowerCase())));
   m.innerHTML = `
     <div class="row" style="margin-bottom:12px">
-      <button class="btn pink" onclick="startReview()">🃏 開始溫習（到期 ${dueList().due.length}）</button>
+      <button class="btn" onclick="startReview()">開始溫習（到期 ${dueList().due.length}）</button>
       <span class="muted">共 ${vocab.length} 個生字</span>
     </div>
     <input type="search" placeholder="搜尋生字、讀音、意思…" value="${esc(vocabQ)}" oninput="vocabQ=this.value;renderVocabList()">
@@ -336,7 +943,7 @@ window.renderVocabList = () => {
         <div><span class="word">${esc(v.word)}</span>
           ${v.reading ? `<span class="reading">${esc(v.reading)}</span>` : ''}
           ${v.tone !== '' && v.tone != null ? `<span class="tone">重音 ${esc(v.tone)}</span>` : ''}</div>
-        <button class="speak" onclick="speak('${esc(v.reading || v.word)}')">🔊</button>
+        ${speakBtn(v.reading || v.word)}
       </div>
       <div class="kv">${esc(v.meaning || '')} ${v.category ? `<span class="chip grey">${esc(v.category)}</span>` : ''}</div>
       ${v.example ? `<div class="example">${esc(v.example)}</div>` : ''}
@@ -345,21 +952,19 @@ window.renderVocabList = () => {
 Object.defineProperty(window, 'vocabQ', {get:()=>vocabQ, set:v=>{vocabQ=v;}});
 Object.defineProperty(window, 'vocabCat', {get:()=>vocabCat, set:v=>{vocabCat=v;}});
 
-/* flashcard review */
 let review = null;
 window.startReview = () => {
   const {due, fresh} = dueList();
-  const queue = [...due, ...fresh].slice(0, 20);
-  review = {queue, i: 0, flipped: false, done: 0};
+  review = {queue:[...due, ...fresh].slice(0,20), i:0, flipped:false, done:0};
   tab = 'vocab'; render();
 };
 function vReview(m){
   if (!review.queue.length || review.i >= review.queue.length){
-    m.innerHTML = `<div class="card flash"><div style="font-size:44px">🎉</div>
+    m.innerHTML = `<div class="card flash"><div style="font-size:44px;color:var(--sun)">★</div>
       <h2>${review.done ? '溫習完成！' : '暫時冇到期生字'}</h2>
       <div class="muted">今次溫咗 ${review.done} 個。到期嘅會再出現，唔使一次過背晒。</div>
       <div style="height:14px"></div>
-      <button class="btn" onclick="review=null;go('home')">返主頁</button></div>`;
+      <button class="btn" onclick="review=null;go('path')">返學習路徑</button></div>`;
     return;
   }
   const v = review.queue[review.i];
@@ -369,7 +974,7 @@ function vReview(m){
   m.innerHTML = `
     <div class="muted" style="margin-bottom:8px">溫習 ${review.i + 1} / ${review.queue.length}</div>
     <div class="bar"><i style="width:${review.i / review.queue.length * 100}%"></i></div>
-    <div class="card flash">
+    <div class="card flash" style="margin-top:12px">
       <div class="word">${esc(v.word)}</div>
       ${review.flipped ? `
         <div class="reading">${esc(v.reading || '')} ${v.tone !== '' && v.tone != null ? `<span class="tone">重音 ${esc(v.tone)}</span>` : ''}</div>
@@ -378,7 +983,7 @@ function vReview(m){
       : '<div class="muted" style="margin-top:12px">諗吓讀音同意思先</div>'}
       <div style="height:14px"></div>
       <div class="row" style="justify-content:center">
-        <button class="speak" onclick="speak('${esc(v.reading || v.word)}')">🔊</button>
+        ${speakBtn(v.reading || v.word)}
         ${review.flipped ? '' : '<button class="btn" onclick="review.flipped=true;render()">睇答案</button>'}
       </div>
     </div>
@@ -398,9 +1003,11 @@ Object.defineProperty(window, 'review', {get:()=>review, set:v=>{review=v;}});
 
 let grammarQ = '';
 function vGrammar(m){
-  const list = grammar.filter(g => !grammarQ ||
-    (g.pattern + (g.explanation||'') + (g.category||'')).toLowerCase().includes(grammarQ.toLowerCase()));
   m.innerHTML = `
+    <div class="card"><h2>文法溫習關</h2>
+      <div class="muted">唔好齋睇表：去學習路徑逐關練，例句、規則卡、轉換練習、砌句一次過。</div>
+      <div style="height:10px"></div>
+      <button class="btn" onclick="go('path')">去學習路徑</button></div>
     <input type="search" placeholder="搜尋文法、解釋、分類…" value="${esc(grammarQ)}" oninput="grammarQ=this.value;renderGrammarList()">
     <div id="glist"></div>`;
   renderGrammarList();
@@ -409,28 +1016,30 @@ window.renderGrammarList = () => {
   const el = $('#glist'); if (!el) return;
   const list = grammar.filter(g => !grammarQ ||
     (g.pattern + (g.explanation||'') + (g.category||'')).toLowerCase().includes(grammarQ.toLowerCase()));
-  el.innerHTML = `<div class="muted" style="margin-bottom:8px">共 ${list.length} 項文法</div>` + list.map(g => `
+  el.innerHTML = `<div class="muted" style="margin-bottom:8px">共 ${list.length} 項文法（後台同步）</div>` + list.map(g => `
     <div class="vitem">
       <div class="word" style="font-size:18px">${esc(g.pattern)}</div>
       ${g.category ? `<span class="chip">${esc(g.category)}</span>` : ''}
       <div class="kv" style="margin-top:6px">${esc(g.explanation || '')}</div>
       ${g.examples ? String(g.examples).split('\n').filter(Boolean).map(e =>
-        `<div class="example">${esc(e)} <button class="speak" style="width:28px;height:28px;font-size:13px;vertical-align:middle" onclick="speak('${esc(e)}')">🔊</button></div>`).join('') : ''}
+        `<div class="example">${esc(e)} ${speakBtn(e)}</div>`).join('') : ''}
     </div>`).join('') || '<div class="empty">搵唔到符合嘅文法</div>';
 };
 Object.defineProperty(window, 'grammarQ', {get:()=>grammarQ, set:v=>{grammarQ=v;}});
 
 function vTravel(m){
   m.innerHTML = `
-    <div class="card"><h2>🍜 ${esc(TRAVEL.title)}</h2>
-    <div class="muted">撳 🔊 聽發音，跟住讀一次。</div></div>
+    <div class="card"><h2>旅行 Topic 1：${esc(TRAVEL.title)}</h2>
+    <div class="muted">撳發音掣聽，跟住讀一次；想練就去路徑打旅行特別關。</div>
+    <div style="height:10px"></div>
+    <button class="btn" onclick="openNode('travel')">打旅行特別關</button></div>
     ${TRAVEL.phrases.map(([jp, rd, zh]) => `
       <div class="vitem phrase">
         <div class="row" style="justify-content:space-between;align-items:flex-start">
           <div style="flex:1"><div class="jp">${esc(jp)}</div>
           <div class="reading">${esc(rd)}</div>
           <div class="kv">${esc(zh)}</div></div>
-          <button class="speak" onclick="speak('${esc(jp)}')">🔊</button>
+          ${speakBtn(jp)}
         </div>
       </div>`).join('')}
     <div class="card"><h2>文化筆記</h2>
@@ -438,85 +1047,46 @@ function vTravel(m){
     </div>`;
 }
 
-/* ---------- quiz ---------- */
-let quiz = null;
-const shuffle = a => a.map(x => [Math.random(), x]).sort((p,q) => p[0]-q[0]).map(p => p[1]);
-function makeQuestion(mode){
-  if (mode === 'grammar' && grammar.length >= 4){
-    const g = grammar[Math.floor(Math.random() * grammar.length)];
-    const opts = shuffle([g, ...shuffle(grammar.filter(x => x.id !== g.id)).slice(0,3)]);
-    return {prompt:'邊個句型係呢個意思？', sub:g.explanation || '', opts:opts.map(o => o.pattern), answer:opts.indexOf(g)};
-  }
-  const pool = vocab.filter(v => v.meaning && v.reading);
-  const v = pool[Math.floor(Math.random() * pool.length)];
-  const others = shuffle(pool.filter(x => x.id !== v.id)).slice(0,3);
-  if (mode === 'reading'){
-    const opts = shuffle([v, ...others]);
-    return {prompt:`「${v.word}」點讀？`, sub:'', opts:opts.map(o => o.reading), answer:opts.indexOf(v)};
-  }
-  if (mode === 'listening'){
-    const opts = shuffle([v, ...others]);
-    return {prompt:'聽發音，揀返啱嘅字', sub:'', speakText:v.reading || v.word, opts:opts.map(o => o.word), answer:opts.indexOf(v)};
-  }
-  const opts = shuffle([v, ...others]);
-  return {prompt:`「${v.word}」（${v.reading}）係咩意思？`, sub:'', opts:opts.map(o => o.meaning), answer:opts.indexOf(v)};
-}
-window.startQuiz = mode => {
-  quiz = {mode, i:0, total:10, score:0, picked:null, q:makeQuestion(mode)};
-  render();
-  if (quiz.q.speakText) setTimeout(() => speak(quiz.q.speakText), 300);
-};
-window.pickOpt = i => {
-  if (quiz.picked !== null) return;
-  quiz.picked = i;
-  if (i === quiz.q.answer) quiz.score++;
-  render();
-};
-window.nextQ = () => {
-  quiz.i++; quiz.picked = null;
-  if (quiz.i < quiz.total){
-    quiz.q = makeQuestion(quiz.mode);
-    render();
-    if (quiz.q.speakText) setTimeout(() => speak(quiz.q.speakText), 300);
-  } else render();
-};
-Object.defineProperty(window, 'quiz', {get:()=>quiz, set:v=>{quiz=v;}});
-function vQuiz(m){
-  if (!quiz){
-    m.innerHTML = `<div class="card"><h2>測驗（每局 10 題）</h2>
-      <div class="muted">揀一種玩法：</div><div style="height:12px"></div>
-      <div class="row">
-        <button class="btn" onclick="startQuiz('meaning')">生字意思</button>
-        <button class="btn" onclick="startQuiz('reading')">生字讀音</button>
-        <button class="btn pink" onclick="startQuiz('listening')">🎧 聽力</button>
-        <button class="btn ghost" onclick="startQuiz('grammar')">文法句型</button>
-      </div></div>`;
-    return;
-  }
-  if (quiz.i >= quiz.total){
-    m.innerHTML = `<div class="card flash"><div style="font-size:44px">${quiz.score>=8?'🏆':quiz.score>=5?'👍':'💪'}</div>
-      <h2>得分 ${quiz.score} / ${quiz.total}</h2>
-      <div class="muted">${quiz.score>=8?'好勁，接近滿分！':quiz.score>=5?'唔錯，繼續加油':'唔緊要，溫多陣生字再嚟'}</div>
-      <div style="height:14px"></div>
-      <div class="row" style="justify-content:center">
-        <button class="btn" onclick="startQuiz('${quiz.mode}')">再玩一局</button>
-        <button class="btn ghost" onclick="quiz=null;render()">換玩法</button>
-      </div></div>`;
-    return;
-  }
-  const q = quiz.q;
+function vMe(m){
+  const p = progress(), st = todayStats(), {due, fresh} = dueList();
+  const doneNodes = Object.keys(p.done || {}).length;
   m.innerHTML = `
-    <div class="muted" style="margin-bottom:8px">第 ${quiz.i+1} / ${quiz.total} 題 · 得分 ${quiz.score}</div>
-    <div class="bar"><i style="width:${quiz.i/quiz.total*100}%"></i></div>
-    <div class="card"><h2 style="font-size:19px;line-height:1.5">${esc(q.prompt)}</h2>
-    ${q.sub ? `<div class="kv muted">${esc(q.sub)}</div>` : ''}
-    ${q.speakText ? `<button class="btn pink" onclick="speak('${esc(q.speakText)}')">🔊 再聽一次</button>` : ''}
+    <div class="statGrid">
+      <div class="card"><div class="num sun">★ ${p.xp||0}</div><div class="muted">總 XP</div></div>
+      <div class="card"><div class="num">♥ ${st.streak}</div><div class="muted">連續日數</div></div>
+      <div class="card"><div class="num sky">${p.lessons||0}</div><div class="muted">完成關卡次數</div></div>
+      <div class="card"><div class="num mint">${doneNodes}</div><div class="muted">已解鎖完成嘅關</div></div>
     </div>
-    ${q.opts.map((o,i) => `<button class="opt ${quiz.picked!==null ? (i===q.answer?'correct':i===quiz.picked?'wrong':'') : ''}" onclick="pickOpt(${i})">${esc(o)}</button>`).join('')}
-    ${quiz.picked !== null ? `<button class="btn" style="width:100%" onclick="nextQ()">${quiz.i+1>=quiz.total?'睇成績':'下一題'} →</button>` : ''}`;
+    <div style="height:12px"></div>
+    <div class="card"><h2>今日</h2>
+      <div class="kv">今日溫咗 <b>${st.count}</b> 個生字 · 到期 <b>${due.length}</b> 個 · 新字未學 <b>${fresh.length}</b> 個</div>
+      <div style="height:10px"></div>
+      <div class="row">
+        <button class="btn" onclick="openReview()">每日溫習</button>
+        ${extraQuestions.length ? '<button class="btn sky" onclick="openDaily()">每日新題</button>' : ''}
+      </div></div>
+    <div class="card"><h2>關於／設定</h2>
+      <div class="kv muted">
+        版本 v2。生字（${vocab.length} 個）同文法（${grammar.length} 項）由 Language App 後台同步，離線時用快取${usingCache ? '（而家用緊快取）' : ''}。<br>
+        學習進度、XP 同 SRS 暫時只存喺呢部機，唔會寫返後台，避免同 Language App 撞。
+        ${extraQuestions.length ? '<br>已載入新題包：' + extraQuestions.length + ' 條。' : ''}
+      </div>
+      <div style="height:10px"></div>
+      <div class="row">
+        <button class="btn ghost" onclick="resync(this)">重新同步資料</button>
+        <button class="btn ghost" onclick="resetProgress()">重設學習進度</button>
+      </div></div>`;
 }
+window.resync = async btn => { btn.disabled = true; btn.textContent = '同步中…'; await Promise.all([loadData(), loadQuestions()]); render(); };
+window.resetProgress = () => {
+  if (confirm('重設 XP、關卡進度同 SRS？生字文法資料唔會冇。')){
+    localStorage.removeItem('jp_progress'); localStorage.removeItem('jp_srs'); localStorage.removeItem('jp_stats');
+    render();
+  }
+};
 
 render();
+loadQuestions().then(() => { if (dataReady) render(); });
 loadData();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
