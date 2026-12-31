@@ -1,5 +1,5 @@
 'use strict';
-const CACHE = 'japanese-app-v2';
+const CACHE = 'japanese-app-v3';
 const SHELL = ['./', 'index.html', 'manifest.json', 'icon.svg'];
 
 self.addEventListener('install', e => {

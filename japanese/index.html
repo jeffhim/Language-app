@@ -165,11 +165,16 @@ h3.sec{font-size:15px;margin:18px 2px 10px;color:var(--sakura-d)}
 .statGrid .card{margin-bottom:0;text-align:center}
 .statGrid .num{font-size:30px;font-weight:800;color:var(--sakura-d)}
 .statGrid .num.sky{color:var(--sky-d)}.statGrid .num.sun{color:var(--sun-d)}.statGrid .num.mint{color:var(--mint-d)}
+.lvBadge{display:inline-block;padding:1px 8px;border-radius:999px;font-size:11px;font-weight:800;vertical-align:2px;margin-left:6px}
+.lvN5{background:#d9f5e3;color:#1c7a45}.lvN4{background:#dbeafe;color:#1d5fb8}.lvN3{background:#ffe3ec;color:#b83a63}
+.lvChips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.lvChip{border:2px solid #f3c6d3;background:#fff;border-radius:999px;padding:6px 14px;font-weight:800;cursor:pointer;color:#8a5a6b}
+.lvChip.on{background:#ff8fab;border-color:#ff8fab;color:#fff}
 </style>
 </head>
 <body>
 <header>
-  <h1><span class="kana">あ</span> 日文學習</h1><span class="ver">v2</span>
+  <h1><span class="kana">あ</span> 日文學習</h1><span class="ver">v3</span>
   <span class="spacer"></span>
   <span class="pill streak" id="streakPill" title="連續日數">♥ 0</span>
   <span class="pill xp" id="xpPill" title="XP">★ 0</span>
@@ -515,6 +520,26 @@ async function loadQuestions(){
     extraQuestions = items.filter(q => q && q.prompt && Array.isArray(q.choices) && q.choices.length >= 2);
   }catch(e){ /* 冇 questions.json 就照常玩 */ }
 }
+let levelMap = {};
+async function loadLevels(){
+  try{
+    const r = await fetch('levels.json', {cache:'no-cache'});
+    if (!r.ok) return;
+    const d = await r.json();
+    levelMap = d.levels || {};
+  }catch(e){ /* 冇 levels.json 就唔顯示級別 */ }
+}
+function levelOf(v){ return levelMap[v && v.word] || ''; }
+function levelBadge(v){
+  const lv = levelOf(v); if (!lv) return '';
+  const cls = lv === 'N5' ? 'lvN5' : lv === 'N4' ? 'lvN4' : 'lvN3';
+  return `<span class="lvBadge ${cls}">${lv}</span>`;
+}
+function levelCounts(){
+  const c = {'N5':0,'N4':0,'N3+':0};
+  vocab.forEach(v => { const lv = levelOf(v); if (c[lv] != null) c[lv]++; });
+  return c;
+}
 function extraFor(lesson){
   return extraQuestions.filter(q => String(q.lesson) === String(lesson));
 }
@@ -546,8 +571,13 @@ function buildUnits(){
     else if (!seenCurrent){ nd.state = 'current'; seenCurrent = true; }
     else nd.state = 'locked';
   });
-  const vseq = vocabCategories().map(({cat,n},i) => ({id:'v'+i, kind:'vocab', cat,
-    title:cat+' 生字關', sub:n+' 個生字 · 每次練 10 個', kana:'語'}));
+  const vseq = vocabCategories().map(({cat,n},i) => {
+    const mix = {'N5':0,'N4':0,'N3+':0};
+    vocab.filter(v=>v.category===cat).forEach(v=>{const lv=levelOf(v); if(mix[lv]!=null)mix[lv]++;});
+    const mixTxt = Object.entries(mix).filter(([,k])=>k).map(([k,v])=>k+' '+v).join(' · ');
+    return {id:'v'+i, kind:'vocab', cat, title:cat+' 生字關',
+      sub:n+' 個生字 · 每次練 10 個' + (mixTxt ? ' · ' + mixTxt : ''), kana:'語'};
+  });
   let vCurrent = false;
   vseq.forEach(nd => {
     if (done[nd.id]) nd.state = 'done';
@@ -811,7 +841,7 @@ function vSession(m){
   } else if (ex.type === 'wordlist'){
     body += `<div class="qPrompt">${esc(ex.title)}</div>
       ${ex.words.map(v => `<div class="vitem"><div class="row" style="justify-content:space-between">
-        <div><span class="word">${esc(v.word)}</span> <span class="reading">${esc(v.reading||'')}</span>
+        <div><span class="word">${esc(v.word)}</span>${levelBadge(v)} <span class="reading">${esc(v.reading||'')}</span>
         ${v.tone!==''&&v.tone!=null?`<span class="tone">重音 ${esc(v.tone)}</span>`:''}
         <div class="kv">${esc(v.meaning||'')}</div></div>${speakBtn(v.reading||v.word)}</div></div>`).join('')}`;
   } else if (ex.type === 'rule'){
@@ -914,7 +944,7 @@ window.preview27 = () => {
     '降ったようだ／みたいだ＝自己觀察跡象推測\n\n上堂學完呢課，呢關就會解鎖。');
 };
 
-let vocabQ = '', vocabCat = '';
+let vocabQ = '', vocabCat = '', vocabLevel = '';
 function vVocab(m){
   if (review) return vReview(m);
   const cats = [...new Set(vocab.map(v => v.category).filter(Boolean))].sort();
@@ -928,6 +958,8 @@ function vVocab(m){
       <option value="">全部分類</option>
       ${cats.map(c => `<option ${c===vocabCat?'selected':''} value="${esc(c)}">${esc(c)}</option>`).join('')}
     </select>
+    <div class="lvChips">${['','N5','N4','N3+'].map(lv =>
+      `<button class="lvChip ${vocabLevel===lv?'on':''}" onclick="vocabLevel='${lv}';render()">${lv||'全部級別'}</button>`).join('')}</div>
     <div id="vlist"></div>`;
   renderVocabList();
 }
@@ -935,12 +967,13 @@ window.renderVocabList = () => {
   const el = $('#vlist'); if (!el) return;
   const list = vocab.filter(v =>
     (!vocabCat || v.category === vocabCat) &&
+    (!vocabLevel || levelOf(v) === vocabLevel) &&
     (!vocabQ || (v.word + (v.reading||'') + (v.meaning||'')).toLowerCase().includes(vocabQ.toLowerCase())));
   el.innerHTML = `<div class="muted" style="margin-bottom:8px">顯示 ${Math.min(list.length,200)} / ${list.length} 個</div>` +
     list.slice(0, 200).map(v => `
     <div class="vitem">
       <div class="row" style="justify-content:space-between">
-        <div><span class="word">${esc(v.word)}</span>
+        <div><span class="word">${esc(v.word)}</span>${levelBadge(v)}
           ${v.reading ? `<span class="reading">${esc(v.reading)}</span>` : ''}
           ${v.tone !== '' && v.tone != null ? `<span class="tone">重音 ${esc(v.tone)}</span>` : ''}</div>
         ${speakBtn(v.reading || v.word)}
@@ -951,6 +984,7 @@ window.renderVocabList = () => {
 };
 Object.defineProperty(window, 'vocabQ', {get:()=>vocabQ, set:v=>{vocabQ=v;}});
 Object.defineProperty(window, 'vocabCat', {get:()=>vocabCat, set:v=>{vocabCat=v;}});
+Object.defineProperty(window, 'vocabLevel', {get:()=>vocabLevel, set:v=>{vocabLevel=v;}});
 
 let review = null;
 window.startReview = () => {
@@ -975,7 +1009,7 @@ function vReview(m){
     <div class="muted" style="margin-bottom:8px">溫習 ${review.i + 1} / ${review.queue.length}</div>
     <div class="bar"><i style="width:${review.i / review.queue.length * 100}%"></i></div>
     <div class="card flash" style="margin-top:12px">
-      <div class="word">${esc(v.word)}</div>
+      <div class="word">${esc(v.word)}${levelBadge(v)}</div>
       ${review.flipped ? `
         <div class="reading">${esc(v.reading || '')} ${v.tone !== '' && v.tone != null ? `<span class="tone">重音 ${esc(v.tone)}</span>` : ''}</div>
         <div style="font-size:19px;margin-top:10px">${esc(v.meaning || '')}</div>
@@ -1065,9 +1099,12 @@ function vMe(m){
         <button class="btn" onclick="openReview()">每日溫習</button>
         ${extraQuestions.length ? '<button class="btn sky" onclick="openDaily()">每日新題</button>' : ''}
       </div></div>
+    <div class="card"><h2>生字級別</h2>
+      <div class="kv">主題分類為主，級別做標籤：${(()=>{const c=levelCounts();return `<span class="lvBadge lvN5">N5</span> ${c['N5']} 個　<span class="lvBadge lvN4">N4</span> ${c['N4']} 個　<span class="lvBadge lvN3">N3+</span> ${c['N3+']} 個`;})()}</div>
+      <div class="muted" style="margin-top:6px">去生字頁可以按級別篩選溫習。</div></div>
     <div class="card"><h2>關於／設定</h2>
       <div class="kv muted">
-        版本 v2。生字（${vocab.length} 個）同文法（${grammar.length} 項）由 Language App 後台同步，離線時用快取${usingCache ? '（而家用緊快取）' : ''}。<br>
+        版本 v3。生字（${vocab.length} 個）同文法（${grammar.length} 項）由 Language App 後台同步，離線時用快取${usingCache ? '（而家用緊快取）' : ''}。<br>
         學習進度、XP 同 SRS 暫時只存喺呢部機，唔會寫返後台，避免同 Language App 撞。
         ${extraQuestions.length ? '<br>已載入新題包：' + extraQuestions.length + ' 條。' : ''}
       </div>
@@ -1077,7 +1114,7 @@ function vMe(m){
         <button class="btn ghost" onclick="resetProgress()">重設學習進度</button>
       </div></div>`;
 }
-window.resync = async btn => { btn.disabled = true; btn.textContent = '同步中…'; await Promise.all([loadData(), loadQuestions()]); render(); };
+window.resync = async btn => { btn.disabled = true; btn.textContent = '同步中…'; await Promise.all([loadData(), loadQuestions(), loadLevels()]); render(); };
 window.resetProgress = () => {
   if (confirm('重設 XP、關卡進度同 SRS？生字文法資料唔會冇。')){
     localStorage.removeItem('jp_progress'); localStorage.removeItem('jp_srs'); localStorage.removeItem('jp_stats');
@@ -1086,7 +1123,7 @@ window.resetProgress = () => {
 };
 
 render();
-loadQuestions().then(() => { if (dataReady) render(); });
+Promise.all([loadQuestions(), loadLevels()]).then(() => { if (dataReady) render(); });
 loadData();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
